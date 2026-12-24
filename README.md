@@ -33,7 +33,7 @@ just e2e           # Playwright E2E (Chromium)
 just check         # see just --list for soak, bench, fuzz
 ```
 
-On Linux, Tauri builds require `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libasound2-dev` and `libpulse-dev`.
+Prefer **download the `squawk-desktop-linux` artifact from the latest passing CI run** instead of building locally. If you do build on Linux, install `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libasound2-dev`, `libpulse-dev` and `libsoup-3.0-dev`.
 
 ## License
 
