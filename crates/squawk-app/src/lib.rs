@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 
 use squawk_core::config::{self, Config};
 use squawk_core::history::{
-    DictionaryEntry, HistoryStore, Snippet, TranscriptEntry, load_or_create_key,
+    AppProfile, DictionaryEntry, HistoryStore, Snippet, TranscriptEntry, load_or_create_key,
 };
 use squawk_core::text::{ProcessContext, process};
 use squawk_models::catalog::{Catalog, ModelRole};
@@ -348,6 +348,56 @@ fn snippets_delete(trigger: String, state: State<'_, AppState>) -> Result<(), St
         .map_err(|e| e.to_string())
 }
 
+/// Publish a streaming partial transcript to the overlay (throttled by caller).
+#[tauri::command]
+fn emit_partial(text: String, app: tauri::AppHandle) -> Result<(), String> {
+    app.emit("partial-text", serde_json::json!({ "text": text }))
+        .map_err(|e| e.to_string())
+}
+
+/// Publish a committed final transcript to the overlay.
+#[tauri::command]
+fn emit_final(text: String, app: tauri::AppHandle) -> Result<(), String> {
+    app.emit("final-text", serde_json::json!({ "text": text }))
+        .map_err(|e| e.to_string())
+}
+
+/// Recover committed text and uncommitted audio from the last session journal.
+#[tauri::command]
+fn recover_session(
+    state: State<'_, AppState>,
+) -> Result<squawk_core::longform::RecoveredSession, String> {
+    let cfg = state.config.lock().map_err(|e| e.to_string())?;
+    let dir = state
+        .model_store(&cfg)?
+        .dir()
+        .parent()
+        .map_or_else(|| PathBuf::from("."), std::path::Path::to_path_buf)
+        .join("sessions")
+        .join("current");
+    squawk_core::longform::recover_session(dir).map_err(|e| e.to_string())
+}
+
+/// Look up the per-app dictation profile.
+#[tauri::command]
+fn profile_get(app: String, state: State<'_, AppState>) -> Result<Option<AppProfile>, String> {
+    let cfg = state.config.lock().map_err(|e| e.to_string())?;
+    state
+        .history(&cfg)?
+        .profile(&app)
+        .map_err(|e| e.to_string())
+}
+
+/// Upsert a per-app dictation profile.
+#[tauri::command]
+fn profile_set(profile: AppProfile, state: State<'_, AppState>) -> Result<(), String> {
+    let cfg = state.config.lock().map_err(|e| e.to_string())?;
+    state
+        .history(&cfg)?
+        .set_profile(&profile)
+        .map_err(|e| e.to_string())
+}
+
 /// Start live microphone capture on a dedicated thread, publishing throttled
 /// `audio-level` events (<= 60 Hz) for the overlay. The cpal callback itself
 /// only writes to the lock-free ring.
@@ -435,6 +485,11 @@ pub fn run() {
             snippets_list,
             snippets_set,
             snippets_delete,
+            profile_get,
+            profile_set,
+            recover_session,
+            emit_partial,
+            emit_final,
             start_capture,
             stop_capture,
             daemon_status,

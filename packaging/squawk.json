@@ -1,0 +1,9 @@
+{
+  "version": "0.1.0",
+  "description": "Local-first private voice dictation",
+  "homepage": "https://github.com/HuntedRaven7/Scream",
+  "license": "Apache-2.0",
+  "url": "https://github.com/HuntedRaven7/Scream/releases/download/v0.1.0/Squawk-0.1.0-x64-setup.exe",
+  "hash": "REPLACE_WITH_RELEASE_SHA256",
+  "note": "Unsigned v1 build: Windows SmartScreen may warn; verify SHA-256 before running."
+}

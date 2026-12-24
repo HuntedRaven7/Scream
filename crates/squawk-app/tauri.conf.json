@@ -42,6 +42,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "icon": ["icons/icon.png", "icons/icon.ico", "icons/icon.icns"],
     "createUpdaterArtifacts": false,
     "resources": ["../../models/catalog.toml"]
   }

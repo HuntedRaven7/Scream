@@ -80,6 +80,12 @@ export interface Snippet {
   expansion: string;
 }
 
+export interface RecoveredSession {
+  text: string;
+  uncommitted: Array<[number, string]>;
+  clean_end: boolean;
+}
+
 export interface TranscriptEntry {
   id: number;
   session_id: number;
@@ -99,6 +105,8 @@ export interface SquawkApi {
   deleteModel(id: string): Promise<void>;
   onDownloadProgress(cb: (progress: DownloadProgress) => void): () => void;
   onAudioLevel(cb: (level: LevelSnapshot) => void): () => void;
+  onPartialText(cb: (text: string) => void): () => void;
+  onFinalText(cb: (text: string) => void): () => void;
   verifyModels(): Promise<Array<[string, boolean]>>;
   setDefaultModel(
     role: "final" | "streaming" | "vad",
@@ -114,6 +122,7 @@ export interface SquawkApi {
   snippetsList(): Promise<Snippet[]>;
   snippetsSet(trigger: string, expansion: string): Promise<void>;
   snippetsDelete(trigger: string): Promise<void>;
+  recoverSession(): Promise<RecoveredSession>;
   daemonStatus(): Promise<string>;
 }
 
@@ -172,6 +181,10 @@ export function createApi(invoke: Invoke = defaultInvoke): SquawkApi {
     deleteModel: (id) => invoke("delete_model", { id }) as Promise<void>,
     onDownloadProgress: (cb) => listenEvent("model-download-progress", cb),
     onAudioLevel: (cb) => listenEvent("audio-level", cb),
+    onPartialText: (cb) =>
+      listenEvent<{ text: string }>("partial-text", (p) => cb(p.text)),
+    onFinalText: (cb) =>
+      listenEvent<{ text: string }>("final-text", (p) => cb(p.text)),
     verifyModels: () =>
       invoke("verify_models") as Promise<Array<[string, boolean]>>,
     setDefaultModel: (role, id) =>
@@ -194,6 +207,8 @@ export function createApi(invoke: Invoke = defaultInvoke): SquawkApi {
       invoke("snippets_set", { trigger, expansion }) as Promise<void>,
     snippetsDelete: (trigger) =>
       invoke("snippets_delete", { trigger }) as Promise<void>,
+    recoverSession: () =>
+      invoke("recover_session") as Promise<RecoveredSession>,
     daemonStatus: () => invoke("daemon_status") as Promise<string>,
   };
 }
@@ -313,6 +328,8 @@ export function createMockApi(): SquawkApi {
     },
     onDownloadProgress: () => () => {},
     onAudioLevel: () => () => {},
+    onPartialText: () => () => {},
+    onFinalText: () => () => {},
     verifyModels: async () =>
       catalog.models.map((m) => [m.id, installed.some((i) => i.id === m.id)]),
     setDefaultModel: async (role, id) => {
@@ -342,6 +359,11 @@ export function createMockApi(): SquawkApi {
     snippetsDelete: async (trigger) => {
       snippets = snippets.filter((s) => s.trigger !== trigger);
     },
+    recoverSession: async () => ({
+      text: "",
+      uncommitted: [],
+      clean_end: true,
+    }),
     daemonStatus: async () => "state=Idle recording=false",
   };
 }

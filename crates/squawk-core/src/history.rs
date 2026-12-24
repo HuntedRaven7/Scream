@@ -14,7 +14,7 @@ use std::path::Path;
 use chacha20poly1305::aead::{Aead, KeyInit};
 use chacha20poly1305::{ChaCha20Poly1305, Nonce};
 use rand::RngCore;
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use zeroize::Zeroize;
@@ -86,6 +86,27 @@ pub struct DictionaryEntry {
     pub from: String,
     /// Replacement text.
     pub to: String,
+}
+
+/// Per-application dictation overrides.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AppProfile {
+    /// Focused application name.
+    pub app: String,
+    /// Use IDE/terminal-oriented code mode for this app.
+    pub code_mode: bool,
+    /// Preferred insertion method (`clipboard` or `typing`).
+    pub insert_method: String,
+}
+
+impl AppProfile {
+    /// Convert to a [`crate::text::ProcessContext`].
+    pub fn context(&self) -> crate::text::ProcessContext {
+        crate::text::ProcessContext {
+            app: Some(self.app.clone()),
+            code_mode: self.code_mode,
+        }
+    }
 }
 
 /// A spoken snippet trigger and expansion.
@@ -390,6 +411,33 @@ impl HistoryStore {
             .execute("DELETE FROM snippets WHERE trigger = ?1", params![trigger])
             .map_err(|e| Error::Storage(e.to_string()))?;
         Ok(())
+    }
+
+    /// Upsert a per-app dictation profile.
+    pub fn set_profile(&self, profile: &AppProfile) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO app_profiles (app, code_mode, insert_method) VALUES (?1, ?2, ?3)
+             ON CONFLICT(app) DO UPDATE SET code_mode = excluded.code_mode, insert_method = excluded.insert_method",
+            params![profile.app, i64::from(profile.code_mode), profile.insert_method],
+        ).map_err(|e| Error::Storage(e.to_string()))?;
+        Ok(())
+    }
+
+    /// Look up a per-app dictation profile.
+    pub fn profile(&self, app: &str) -> Result<Option<AppProfile>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT app, code_mode, insert_method FROM app_profiles WHERE app = ?1")
+            .map_err(|e| Error::Storage(e.to_string()))?;
+        stmt.query_row(params![app], |row| {
+            Ok(AppProfile {
+                app: row.get(0)?,
+                code_mode: row.get::<_, i64>(1)? != 0,
+                insert_method: row.get(2)?,
+            })
+        })
+        .optional()
+        .map_err(|e| Error::Storage(e.to_string()))
     }
 
     /// Export all transcripts as JSON (explicit user action).

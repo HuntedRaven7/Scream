@@ -99,6 +99,9 @@ enum Commands {
         /// Optional local transcription hook (stdin -> stdout, off by default).
         #[arg(long)]
         hook: Option<PathBuf>,
+        /// Focused application name for per-app profile lookup.
+        #[arg(long)]
+        app: Option<String>,
     },
 }
 
@@ -173,12 +176,31 @@ fn main() -> Result<()> {
             text,
             code_mode,
             hook,
+            app,
         }) => {
             let cfg = PipelineConfig::default();
-            let ctx = ProcessContext {
-                code_mode,
-                app: None,
+            let profile = if let Some(name) = app.as_deref() {
+                let key = squawk_core::history::load_or_create_key(
+                    squawk_core::config::default_config_path()?.with_file_name("history.key"),
+                )?;
+                let store = squawk_core::history::HistoryStore::open(
+                    squawk_core::config::default_config_path()?.with_file_name("history.db"),
+                    Some(key),
+                )?;
+                store.profile(name)?
+            } else {
+                None
             };
+            let ctx = profile.map_or_else(
+                || ProcessContext {
+                    code_mode,
+                    app: app.clone(),
+                },
+                |p| ProcessContext {
+                    code_mode: code_mode || p.code_mode,
+                    app: Some(p.app),
+                },
+            );
             let result = process(&text, &cfg, &ctx).text;
             let final_text = if let Some(bin) = hook {
                 squawk_core::text::run_transcription_hook(

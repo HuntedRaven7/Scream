@@ -3,6 +3,7 @@ import {
   type Config,
   DEFAULT_CONFIG,
   api as defaultApi,
+  type RecoveredSession,
   type SquawkApi,
 } from "./api";
 import { FirstRunWizard } from "./components/FirstRunWizard";
@@ -29,6 +30,9 @@ export function App({ api = defaultApi }: Props) {
   const [tab, setTab] = useState<Tab>("models");
   const [config, setConfig] = useState<Config>(DEFAULT_CONFIG);
   const [daemonStatus, setDaemonStatus] = useState<string>("unknown");
+  const [recovered, setRecovered] = useState<RecoveredSession | null>(null);
+  const [partial, setPartial] = useState("");
+  const [finalText, setFinalText] = useState("");
 
   useEffect(() => {
     void api.getConfig().then(setConfig);
@@ -39,7 +43,17 @@ export function App({ api = defaultApi }: Props) {
       .daemonStatus()
       .then(setDaemonStatus)
       .catch(() => setDaemonStatus("daemon offline"));
-    return api.onAudioLevel((level) => setOverlayLevel(level.rms));
+    const offLevel = api.onAudioLevel((level) => setOverlayLevel(level.rms));
+    const offPartial = api.onPartialText(setPartial);
+    const offFinal = api.onFinalText((text) => {
+      setFinalText((prev) => prev + text);
+      setPartial("");
+    });
+    return () => {
+      offLevel();
+      offPartial();
+      offFinal();
+    };
   }, [api]);
 
   const tabs: Array<[Tab, string]> = [
@@ -71,6 +85,27 @@ export function App({ api = defaultApi }: Props) {
         ))}
       </nav>
       <main>
+        {!recovered ? (
+          <button
+            type="button"
+            onClick={() =>
+              void api.recoverSession().then((r) => {
+                if (!r.clean_end || r.uncommitted.length > 0 || r.text)
+                  setRecovered(r);
+              })
+            }
+          >
+            Check for an unfinished dictation session
+          </button>
+        ) : (
+          <output className="offline-banner">
+            Recovered {recovered.text.length} characters and{" "}
+            {recovered.uncommitted.length} uncommitted segment(s).{" "}
+            <button type="button" onClick={() => setRecovered(null)}>
+              Dismiss
+            </button>
+          </output>
+        )}
         {tab === "models" && (
           <ModelManager api={api} offlineMode={config.offline_mode} />
         )}
@@ -82,8 +117,8 @@ export function App({ api = defaultApi }: Props) {
         {tab === "overlay" && (
           <Overlay
             recording={false}
-            partial=""
-            finalText="Preview of the live dictation overlay"
+            partial={partial || "Live preview appears here while you speak"}
+            finalText={finalText}
           />
         )}
         {tab === "wizard" && (

@@ -167,7 +167,7 @@ impl LongFormSession {
 }
 
 /// Result of recovering a crashed long-form session.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RecoveredSession {
     /// Committed transcript text.
     pub text: String,
