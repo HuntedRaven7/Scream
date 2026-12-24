@@ -1,0 +1,9 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Minimal capabilities: core window controls and our own IPC commands only. No shell, fs or network plugins.",
+  "windows": ["main", "overlay"],
+  "permissions": [
+    "core:default"
+  ]
+}

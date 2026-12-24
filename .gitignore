@@ -1,0 +1,12 @@
+/target
+/fuzz/target
+node_modules/
+/ui/dist
+/ui/coverage
+/ui/playwright-report
+/ui/test-results
+/.squawk/
+*.part
+proptest-regressions/
+.env
+.DS_Store

@@ -1,0 +1,53 @@
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extended-properties-and-soak:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - uses: Swatinem/rust-cache@f13886b937689c021905a6b90929199931d60db1 # v2.8.1
+      - name: Extended property tests (10k cases)
+        run: PROPTEST_CASES=10000 cargo test --workspace --exclude squawk-app
+      - name: 1-hour synthetic soak (accelerated 10x)
+        run: cargo run --release -p squawk-cli -- soak --seconds 3600 --accel 10 --out-dir /tmp/opencode/soak
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: soak-report
+          path: /tmp/opencode/soak
+      - name: Criterion benchmarks
+        run: cargo bench -p squawk-cli --bench core_bench
+
+  supply-chain:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - uses: Swatinem/rust-cache@f13886b937689c021905a6b90929199931d60db1 # v2.8.1
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --locked
+      - run: cargo deny check
+      - run: python3 scripts/check_no_network.py
+      - name: Validate Renovate config
+        run: npx --yes --package renovate -- renovate-config-validator renovate.json5
+
+  fuzz-smoke:
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [wav_pcm, catalog_parser, config_loader, journal_recovery, text_pipeline, resampler]
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - run: rustup toolchain install nightly --profile minimal
+      - run: cargo install cargo-fuzz --locked
+      - name: Fuzz ${{ matrix.target }} for 60 seconds
+        run: cargo +nightly fuzz run ${{ matrix.target }} -- -max_total_time=60

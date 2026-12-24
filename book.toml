@@ -1,0 +1,8 @@
+[book]
+title = "Squawk"
+authors = ["Squawk contributors"]
+language = "en"
+src = "docs"
+
+[output.html]
+git-repository-url = "https://github.com/HuntedRaven7/Scream"

@@ -1,0 +1,16 @@
+[package]
+name = "squawk-testkit"
+description = "Shared fakes, fixtures and builders for Squawk tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+squawk-core.workspace = true
+squawk-platform.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

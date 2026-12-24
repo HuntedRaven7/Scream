@@ -1,0 +1,7 @@
+---
+description: Squawk canonical agent rules
+globs: ["**"]
+alwaysApply: true
+---
+
+Follow [AGENTS.md](../../../AGENTS.md) in the repository root. Never add network code outside `crates/squawk-models`, never log audio or transcripts, and never weaken CI gates.

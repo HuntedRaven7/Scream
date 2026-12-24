@@ -1,0 +1,58 @@
+[package]
+name = "squawk-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+serde_json = "1.0"
+squawk-core = { path = "../crates/squawk-core" }
+squawk-models = { path = "../crates/squawk-models" }
+
+[[bin]]
+name = "wav_pcm"
+path = "fuzz_targets/wav_pcm.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "catalog_parser"
+path = "fuzz_targets/catalog_parser.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "config_loader"
+path = "fuzz_targets/config_loader.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "journal_recovery"
+path = "fuzz_targets/journal_recovery.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text_pipeline"
+path = "fuzz_targets/text_pipeline.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "resampler"
+path = "fuzz_targets/resampler.rs"
+test = false
+doc = false
+bench = false

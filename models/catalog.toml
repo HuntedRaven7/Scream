@@ -1,0 +1,65 @@
+# Hash-pinned model catalog.
+# Every URL is pinned to an exact Hugging Face revision and SHA-256.
+# Update hashes with `just catalog-rehash <model-id>`; see docs/MODELS.md.
+
+version = 1
+
+[[models]]
+id = "whisper-tiny"
+display_name = "Whisper Tiny (multilingual)"
+engine = "whisper"
+family = "ggml-tiny"
+languages = ["en", "de", "es", "fr", "it", "pt", "nl", "pl", "ru", "zh", "ja", "ko"]
+quantization = "q8"
+license = "MIT"
+license_url = "https://github.com/openai/whisper/blob/main/LICENSE"
+min_ram_mib = 256
+hardware_tier = "cpu"
+tags = ["fast", "recommended", "multilingual"]
+
+[[models.files]]
+filename = "ggml-tiny.bin"
+url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.bin"
+revision = "5359861c739e955e79d9a303bcbc70fb988958b1"
+sha256 = "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21"
+size_bytes = 77691713
+
+[[models]]
+id = "silero-vad-v5"
+display_name = "Silero VAD v5"
+engine = "vad"
+family = "silero-v5"
+languages = []
+quantization = "fp32"
+license = "MIT"
+license_url = "https://github.com/snakers4/silero-vad/blob/master/LICENSE"
+min_ram_mib = 32
+hardware_tier = "any"
+tags = ["vad", "recommended"]
+
+[[models.files]]
+filename = "silero_vad_v5.onnx"
+url = "https://huggingface.co/onnx-community/silero-vad/resolve/e71cae966052b992a7eca6b17738916ce0eca4ec/onnx/model.onnx"
+revision = "e71cae966052b992a7eca6b17738916ce0eca4ec"
+sha256 = "a4a068cd6cf1ea8355b84327595838ca748ec29a25bc91fc82e6c299ccdc5808"
+size_bytes = 2243022
+
+[[models]]
+id = "silero-vad-v5-int8"
+display_name = "Silero VAD v5 (int8)"
+engine = "vad"
+family = "silero-v5"
+languages = []
+quantization = "int8"
+license = "MIT"
+license_url = "https://github.com/snakers4/silero-vad/blob/master/LICENSE"
+min_ram_mib = 16
+hardware_tier = "any"
+tags = ["vad", "fast"]
+
+[[models.files]]
+filename = "silero_vad_v5_int8.onnx"
+url = "https://huggingface.co/onnx-community/silero-vad/resolve/e71cae966052b992a7eca6b17738916ce0eca4ec/onnx/model_int8.onnx"
+revision = "e71cae966052b992a7eca6b17738916ce0eca4ec"
+sha256 = "90b026c95f054d59d7bf79387b0ed93c8950f35a4d8b741cd78d4bb23a7d2776"
+size_bytes = 639383

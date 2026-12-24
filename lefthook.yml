@@ -1,0 +1,21 @@
+# Fast local hooks; full gates run in CI (#23).
+pre-commit:
+  parallel: true
+  commands:
+    rust-fmt:
+      glob: "*.rs"
+      run: cargo fmt --check
+    ui-lint:
+      glob: "ui/src/**/*.{ts,tsx}"
+      run: pnpm --dir ui lint
+    typos:
+      run: typos
+    privacy:
+      run: python3 scripts/check_no_network.py
+
+pre-push:
+  commands:
+    clippy:
+      run: cargo clippy --workspace --all-targets -- -D warnings
+    tests:
+      run: cargo test --workspace --exclude squawk-app

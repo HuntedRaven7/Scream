@@ -1,0 +1,57 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/squawk-core",
+    "crates/squawk-models",
+    "crates/squawk-platform",
+    "crates/squawk-cli",
+    "crates/squawk-testkit",
+    "crates/squawk-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+anyhow = "1.0"
+chacha20poly1305 = "0.10"
+criterion = "0.8"
+clap = { version = "4.6", features = ["derive"] }
+crc32fast = "1.5"
+directories = "6.0"
+hex = "0.4"
+proptest = "1.12"
+rand = "0.9"
+rusqlite = { version = "0.38", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+tempfile = "3.23"
+thiserror = "2.0"
+toml = "0.9"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ureq = { version = "3.1", default-features = false, features = ["rustls"] }
+zeroize = "1.8"
+
+squawk-core = { path = "crates/squawk-core" }
+squawk-models = { path = "crates/squawk-models" }
+squawk-platform = { path = "crates/squawk-platform" }
+squawk-testkit = { path = "crates/squawk-testkit" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+# Selective pedantic: enable high-signal lints explicitly (see #23).
+pedantic = { level = "allow", priority = -1 }
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+map_unwrap_or = "warn"
+use_self = "warn"

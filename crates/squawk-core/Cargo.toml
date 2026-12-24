@@ -1,0 +1,39 @@
+[package]
+name = "squawk-core"
+description = "Local-first dictation core: audio, VAD, ASR, sessions, journal and text pipeline"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+default = []
+cpal = ["dep:cpal"]
+
+[dependencies]
+chacha20poly1305.workspace = true
+crc32fast.workspace = true
+directories.workspace = true
+hex.workspace = true
+rand.workspace = true
+rtrb = "0.3"
+rubato = "0.16"
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tempfile.workspace = true
+tracing.workspace = true
+unicode-segmentation = "1.12"
+zeroize.workspace = true
+cpal = { version = "0.16", optional = true }
+
+[dev-dependencies]
+proptest.workspace = true
+squawk-platform.workspace = true
+squawk-testkit.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "name": "Format and check on save",
+  "trigger": { "type": "onFileSave" },
+  "actions": [
+    { "type": "runCommand", "command": "cargo fmt --all --check", "glob": "*.rs" },
+    { "type": "runCommand", "command": "pnpm --dir ui lint", "glob": "ui/src/**/*.{ts,tsx}" }
+  ]
+}
