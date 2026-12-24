@@ -2,10 +2,10 @@ cask "squawk" do
   version "0.1.0"
   sha256 "REPLACE_WITH_RELEASE_SHA256"
 
-  url "https://github.com/HuntedRaven7/Scream/releases/download/v#{version}/Squawk-#{version}-aarch64.dmg"
+  url "https://github.com/HuntedRaven7/Squawk/releases/download/v#{version}/Squawk-#{version}-aarch64.dmg"
   name "Squawk"
   desc "Local-first private voice dictation"
-  homepage "https://github.com/HuntedRaven7/Scream"
+  homepage "https://github.com/HuntedRaven7/Squawk"
 
   # Unsigned and not notarized for v1 (#40): Gatekeeper will warn on first open.
   caveats do

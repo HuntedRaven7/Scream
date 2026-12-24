@@ -16,7 +16,7 @@ Enforced in code (`squawk-core` has no HTTP client), checked by `scripts/check_n
 
 ## Status
 
-Early implementation: foundations, core engine, CLI, model manager backend and UI are in place. See the [milestones and issues](https://github.com/HuntedRaven7/Scream/issues) for current scope and known gaps.
+Early implementation: foundations, core engine, CLI, model manager backend and UI are in place. See the [milestones and issues](https://github.com/HuntedRaven7/Squawk/issues) for current scope and known gaps.
 
 ## Stack
 

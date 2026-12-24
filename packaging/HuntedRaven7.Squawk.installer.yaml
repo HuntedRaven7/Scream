@@ -5,12 +5,12 @@ Publisher: HuntedRaven7
 PackageName: Squawk
 ShortDescription: Local-first private voice dictation
 License: Apache-2.0
-LicenseUrl: https://github.com/HuntedRaven7/Scream/blob/main/LICENSE
+LicenseUrl: https://github.com/HuntedRaven7/Squawk/blob/main/LICENSE
 Tags: [dictation, speech-to-text, whisper, local, privacy]
 Installers:
   - Architecture: x64
     InstallerType: nsis
-    InstallerUrl: https://github.com/HuntedRaven7/Scream/releases/download/v0.1.0/Squawk-0.1.0-x64-setup.exe
+    InstallerUrl: https://github.com/HuntedRaven7/Squawk/releases/download/v0.1.0/Squawk-0.1.0-x64-setup.exe
     InstallerSha256: REPLACE_WITH_RELEASE_SHA256
 ManifestType: singleton
 ManifestVersion: 1.9.0

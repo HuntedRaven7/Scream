@@ -9,7 +9,7 @@ pnpm install --dir ui
 ```
 
 ## Workflow
-1. Pick an issue from the [master epic](https://github.com/HuntedRaven7/Scream/issues/38).
+1. Pick an issue from the [master epic](https://github.com/HuntedRaven7/Squawk/issues/38).
 2. Branch from `main`; use Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`).
 3. Before pushing: `just check` (and `just e2e` for UI changes).
 4. Open a PR linking the issue; CI must be green (`ci-ok`).

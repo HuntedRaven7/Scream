@@ -5,4 +5,4 @@ language = "en"
 src = "docs"
 
 [output.html]
-git-repository-url = "https://github.com/HuntedRaven7/Scream"
+git-repository-url = "https://github.com/HuntedRaven7/Squawk"
