@@ -6,6 +6,7 @@ import type {
   ModelEntry,
   SquawkApi,
 } from "../api";
+import { t } from "../i18n";
 
 interface Props {
   api: SquawkApi;
@@ -108,14 +109,10 @@ export function ModelManager({ api, offlineMode }: Props) {
 
   return (
     <section aria-labelledby="models-heading">
-      <h2 id="models-heading">Models</h2>
-      <p className="privacy-note">
-        Downloads happen only when you click. Nothing else leaves your computer.
-      </p>
+      <h2 id="models-heading">{t("models.heading")}</h2>
+      <p className="privacy-note">{t("privacy.note")}</p>
       {offlineMode && (
-        <output className="offline-banner">
-          Offline mode is on — downloads are blocked.
-        </output>
+        <output className="offline-banner">{t("privacy.offline")}</output>
       )}
       {error && <output className="error">{error}</output>}
       <p>
@@ -161,9 +158,9 @@ export function ModelManager({ api, offlineMode }: Props) {
                       {progress[model.id]}%
                     </progress>
                   ) : isInstalled ? (
-                    "Installed"
+                    t("models.installed")
                   ) : (
-                    "Not installed"
+                    t("models.notInstalled")
                   )}
                   {isDefault && <span className="badge">default</span>}
                 </td>
@@ -201,11 +198,8 @@ export function ModelManager({ api, offlineMode }: Props) {
         </tbody>
       </table>
 
-      <h3>Import a model from file (advanced)</h3>
-      <p>
-        Model files are untrusted input. Only GGUF, GGML, ONNX and safetensors
-        are accepted, and SHA-256 is verified.
-      </p>
+      <h3>{t("models.importHeading")}</h3>
+      <p>{t("models.importWarning")}</p>
       <form
         onSubmit={(e) => {
           e.preventDefault();

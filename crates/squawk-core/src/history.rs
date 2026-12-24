@@ -346,6 +346,14 @@ impl HistoryStore {
             .map_err(|e| Error::Storage(e.to_string()))
     }
 
+    /// Delete a dictionary replacement.
+    pub fn delete_dictionary(&self, phrase: &str) -> Result<()> {
+        self.conn
+            .execute("DELETE FROM dictionary WHERE phrase = ?1", params![phrase])
+            .map_err(|e| Error::Storage(e.to_string()))?;
+        Ok(())
+    }
+
     /// Upsert a snippet.
     pub fn set_snippet(&self, snippet: &Snippet) -> Result<()> {
         self.conn
@@ -374,6 +382,14 @@ impl HistoryStore {
             .map_err(|e| Error::Storage(e.to_string()))?;
         iter.collect::<std::result::Result<Vec<_>, _>>()
             .map_err(|e| Error::Storage(e.to_string()))
+    }
+
+    /// Delete a snippet.
+    pub fn delete_snippet(&self, trigger: &str) -> Result<()> {
+        self.conn
+            .execute("DELETE FROM snippets WHERE trigger = ?1", params![trigger])
+            .map_err(|e| Error::Storage(e.to_string()))?;
+        Ok(())
     }
 
     /// Export all transcripts as JSON (explicit user action).

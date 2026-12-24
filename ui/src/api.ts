@@ -31,6 +31,11 @@ export interface Catalog {
   models: ModelEntry[];
 }
 
+export interface LevelSnapshot {
+  rms: number;
+  peak: number;
+}
+
 export interface DownloadProgress {
   id: string;
   bytes_done: number;
@@ -65,6 +70,16 @@ export interface Config {
   check_for_updates: boolean;
 }
 
+export interface DictionaryEntry {
+  from: string;
+  to: string;
+}
+
+export interface Snippet {
+  trigger: string;
+  expansion: string;
+}
+
 export interface TranscriptEntry {
   id: number;
   session_id: number;
@@ -83,6 +98,7 @@ export interface SquawkApi {
   downloadModel(id: string): Promise<void>;
   deleteModel(id: string): Promise<void>;
   onDownloadProgress(cb: (progress: DownloadProgress) => void): () => void;
+  onAudioLevel(cb: (level: LevelSnapshot) => void): () => void;
   verifyModels(): Promise<Array<[string, boolean]>>;
   setDefaultModel(
     role: "final" | "streaming" | "vad",
@@ -92,6 +108,12 @@ export interface SquawkApi {
   processText(text: string, codeMode: boolean): Promise<string>;
   historySearch(query: string): Promise<TranscriptEntry[]>;
   historyDeleteAll(): Promise<void>;
+  dictionaryList(): Promise<DictionaryEntry[]>;
+  dictionarySet(from: string, to: string): Promise<void>;
+  dictionaryDelete(phrase: string): Promise<void>;
+  snippetsList(): Promise<Snippet[]>;
+  snippetsSet(trigger: string, expansion: string): Promise<void>;
+  snippetsDelete(trigger: string): Promise<void>;
   daemonStatus(): Promise<string>;
 }
 
@@ -113,6 +135,27 @@ async function defaultInvoke(
   return tauri.invoke(command, args);
 }
 
+function listenEvent<T>(event: string, cb: (payload: T) => void): () => void {
+  const tauri = (
+    globalThis as unknown as {
+      __TAURI_INTERNALS__?: {
+        listen?: (
+          event: string,
+          handler: (e: { payload: T }) => void,
+        ) => Promise<() => void>;
+      };
+    }
+  ).__TAURI_INTERNALS__;
+  if (!tauri?.listen) return () => {};
+  let unlisten: (() => void) | undefined;
+  void tauri
+    .listen(event, (e) => cb(e.payload))
+    .then((fn) => {
+      unlisten = fn;
+    });
+  return () => unlisten?.();
+}
+
 export function createApi(invoke: Invoke = defaultInvoke): SquawkApi {
   return {
     getCatalog: () => invoke("get_catalog") as Promise<Catalog>,
@@ -127,26 +170,8 @@ export function createApi(invoke: Invoke = defaultInvoke): SquawkApi {
       }) as Promise<InstalledModel>,
     downloadModel: (id) => invoke("download_model", { id }) as Promise<void>,
     deleteModel: (id) => invoke("delete_model", { id }) as Promise<void>,
-    onDownloadProgress: (cb) => {
-      const tauri = (
-        globalThis as unknown as {
-          __TAURI_INTERNALS__?: {
-            listen?: (
-              event: string,
-              handler: (e: { payload: DownloadProgress }) => void,
-            ) => Promise<() => void>;
-          };
-        }
-      ).__TAURI_INTERNALS__;
-      if (!tauri?.listen) return () => {};
-      let unlisten: (() => void) | undefined;
-      void tauri
-        .listen("model-download-progress", (event) => cb(event.payload))
-        .then((fn) => {
-          unlisten = fn;
-        });
-      return () => unlisten?.();
-    },
+    onDownloadProgress: (cb) => listenEvent("model-download-progress", cb),
+    onAudioLevel: (cb) => listenEvent("audio-level", cb),
     verifyModels: () =>
       invoke("verify_models") as Promise<Array<[string, boolean]>>,
     setDefaultModel: (role, id) =>
@@ -158,6 +183,17 @@ export function createApi(invoke: Invoke = defaultInvoke): SquawkApi {
     historySearch: (query) =>
       invoke("history_search", { query }) as Promise<TranscriptEntry[]>,
     historyDeleteAll: () => invoke("history_delete_all") as Promise<void>,
+    dictionaryList: () =>
+      invoke("dictionary_list") as Promise<DictionaryEntry[]>,
+    dictionarySet: (from, to) =>
+      invoke("dictionary_set", { from, to }) as Promise<void>,
+    dictionaryDelete: (phrase) =>
+      invoke("dictionary_delete", { phrase }) as Promise<void>,
+    snippetsList: () => invoke("snippets_list") as Promise<Snippet[]>,
+    snippetsSet: (trigger, expansion) =>
+      invoke("snippets_set", { trigger, expansion }) as Promise<void>,
+    snippetsDelete: (trigger) =>
+      invoke("snippets_delete", { trigger }) as Promise<void>,
     daemonStatus: () => invoke("daemon_status") as Promise<string>,
   };
 }
@@ -238,6 +274,10 @@ export function createMockApi(): SquawkApi {
       flagged: false,
     },
   ];
+  let dictionary: DictionaryEntry[] = [{ from: "squawk", to: "Squawk" }];
+  let snippets: Snippet[] = [
+    { trigger: "my email", expansion: "quinn@example.invalid" },
+  ];
   return {
     getCatalog: async () => catalog,
     getConfig: async () => ({ ...config }),
@@ -272,6 +312,7 @@ export function createMockApi(): SquawkApi {
       installed = installed.filter((m) => m.id !== id);
     },
     onDownloadProgress: () => () => {},
+    onAudioLevel: () => () => {},
     verifyModels: async () =>
       catalog.models.map((m) => [m.id, installed.some((i) => i.id === m.id)]),
     setDefaultModel: async (role, id) => {
@@ -283,6 +324,23 @@ export function createMockApi(): SquawkApi {
       history.filter((h) => h.text.toLowerCase().includes(query.toLowerCase())),
     historyDeleteAll: async () => {
       history = [];
+    },
+    dictionaryList: async () => [...dictionary],
+    dictionarySet: async (from, to) => {
+      dictionary = [...dictionary.filter((d) => d.from !== from), { from, to }];
+    },
+    dictionaryDelete: async (phrase) => {
+      dictionary = dictionary.filter((d) => d.from !== phrase);
+    },
+    snippetsList: async () => [...snippets],
+    snippetsSet: async (trigger, expansion) => {
+      snippets = [
+        ...snippets.filter((s) => s.trigger !== trigger),
+        { trigger, expansion },
+      ];
+    },
+    snippetsDelete: async (trigger) => {
+      snippets = snippets.filter((s) => s.trigger !== trigger);
     },
     daemonStatus: async () => "state=Idle recording=false",
   };

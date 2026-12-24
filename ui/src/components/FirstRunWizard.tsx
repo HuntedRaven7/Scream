@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { SquawkApi } from "../api";
+import { t } from "../i18n";
 
 interface Explainer {
   title: string;
@@ -43,10 +44,8 @@ export function FirstRunWizard({ api, onDone }: Props) {
 
   return (
     <section aria-labelledby="wizard-heading">
-      <h2 id="wizard-heading">Welcome to Squawk</h2>
-      <p className="privacy-note">
-        Nothing leaves this computer. No account, no cloud, no telemetry.
-      </p>
+      <h2 id="wizard-heading">{t("wizard.heading")}</h2>
+      <p className="privacy-note">{t("wizard.privacy")}</p>
       {EXPLAINERS[step] && (
         <div>
           <h3>{EXPLAINERS[step].title}</h3>

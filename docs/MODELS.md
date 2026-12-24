@@ -9,7 +9,8 @@ Only GGUF, GGML, ONNX and safetensors are accepted. Pickles are rejected. Model 
 ## Adding or bumping a model
 1. Add or update the pinned revision in `models/catalog.toml` (Renovate can bump the revision via the custom regex manager).
 2. Run `just catalog-rehash <model-id>` to recompute SHA-256 and size; CI also validates hashes.
-3. Verify `cargo test -p squawk-models`.
+3. Re-sign `models/catalog.toml` with the maintainer's Ed25519 private key (kept out of the repo) and update `models/catalog.toml.sig`. Unsigned or tampered catalogs are rejected at load.
+4. Verify `cargo test -p squawk-models` and `cargo test -p squawk-app --lib`.
 
 Hosted Mend Renovate does not support `postUpgradeTasks`; a maintainer comments `/rehash` on the Renovate PR to trigger `.github/workflows/catalog-rehash.yml`.
 

@@ -31,6 +31,25 @@ describe("App", () => {
     }
   });
 
+  it("manages dictionary replacements and snippets locally", async () => {
+    const user = userEvent.setup();
+    render(<App api={createMockApi()} />);
+    await user.click(screen.getByRole("button", { name: "Vocabulary" }));
+    expect(await screen.findByText(/squawk → Squawk/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Spoken phrase"), "kubernetes");
+    await user.type(screen.getByLabelText("Replacement"), "Kubernetes");
+    await user.click(screen.getByRole("button", { name: "Add replacement" }));
+    expect(
+      await screen.findByText(/kubernetes → Kubernetes/),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Delete replacement kubernetes" }),
+    );
+    expect(
+      screen.queryByText(/kubernetes → Kubernetes/),
+    ).not.toBeInTheDocument();
+  });
+
   it("navigates first-run wizard and runs local self-test", async () => {
     const user = userEvent.setup();
     render(<App api={createMockApi()} />);

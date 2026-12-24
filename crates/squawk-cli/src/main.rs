@@ -96,6 +96,9 @@ enum Commands {
         /// Enable code mode.
         #[arg(long)]
         code_mode: bool,
+        /// Optional local transcription hook (stdin -> stdout, off by default).
+        #[arg(long)]
+        hook: Option<PathBuf>,
     },
 }
 
@@ -166,13 +169,28 @@ fn main() -> Result<()> {
             accel,
             out_dir,
         }) => run_soak(seconds, accel, out_dir),
-        Some(Commands::Process { text, code_mode }) => {
+        Some(Commands::Process {
+            text,
+            code_mode,
+            hook,
+        }) => {
             let cfg = PipelineConfig::default();
             let ctx = ProcessContext {
                 code_mode,
                 app: None,
             };
-            println!("{}", process(&text, &cfg, &ctx).text);
+            let result = process(&text, &cfg, &ctx).text;
+            let final_text = if let Some(bin) = hook {
+                squawk_core::text::run_transcription_hook(
+                    &bin,
+                    &result,
+                    std::time::Duration::from_secs(5),
+                )
+                .unwrap_or(result)
+            } else {
+                result
+            };
+            println!("{final_text}");
             Ok(())
         }
         None => {
@@ -240,7 +258,8 @@ fn run_models(action: ModelsAction) -> Result<()> {
     let dir = default_models_dir()?;
     let store = ModelStore::open(&dir)?;
     let catalog_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../models/catalog.toml");
-    let catalog = Catalog::from_file(&catalog_path)?;
+    let pub_key = std::fs::read_to_string(catalog_path.with_file_name("catalog.pub"))?;
+    let catalog = Catalog::load_signed_file(&catalog_path, pub_key.trim())?;
     match action {
         ModelsAction::List => {
             let installed = store.installed(&catalog)?;

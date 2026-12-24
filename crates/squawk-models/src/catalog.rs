@@ -139,9 +139,31 @@ impl Catalog {
         Ok(catalog)
     }
 
-    /// Load from a file path.
+    /// Parse and verify a detached Ed25519 signature over the exact TOML bytes.
+    pub fn from_signed_toml(
+        bytes: &[u8],
+        signature_hex: &str,
+        public_key_hex: &str,
+    ) -> Result<Self> {
+        Self::verify_signature(bytes, signature_hex, public_key_hex)?;
+        let text = std::str::from_utf8(bytes)
+            .map_err(|e| Error::Model(format!("catalog is not UTF-8: {e}")))?;
+        Self::from_toml(text)
+    }
+
+    /// Load from a file path (unsigned; use [`Self::load_signed_file`] in production).
     pub fn from_file(path: impl AsRef<Path>) -> Result<Self> {
         Self::from_toml(&std::fs::read_to_string(path)?)
+    }
+
+    /// Load a catalog file and verify its sibling `.sig` using `public_key_hex`.
+    pub fn load_signed_file(path: impl AsRef<Path>, public_key_hex: &str) -> Result<Self> {
+        let path = path.as_ref();
+        let bytes = std::fs::read(path)?;
+        let sig_path = path.with_extension("toml.sig");
+        let sig = std::fs::read_to_string(sig_path)
+            .map_err(|e| Error::Model(format!("missing catalog signature: {e}")))?;
+        Self::from_signed_toml(&bytes, sig.trim(), public_key_hex)
     }
 
     /// Look up a model by ID.
@@ -209,6 +231,17 @@ size_bytes = 75_000_000
             catalog.get("whisper-tiny").unwrap().total_size(),
             75_000_000
         );
+    }
+
+    #[test]
+    fn signed_catalog_detects_tampering() {
+        use ed25519_dalek::{Signer, SigningKey};
+        let signing = SigningKey::from_bytes(&[7_u8; 32]);
+        let pub_hex = hex::encode(signing.verifying_key().to_bytes());
+        let sig_hex = hex::encode(signing.sign(SAMPLE.as_bytes()).to_bytes());
+        assert!(Catalog::from_signed_toml(SAMPLE.as_bytes(), &sig_hex, &pub_hex).is_ok());
+        let tampered = SAMPLE.replace("Whisper Tiny", "Evil Model");
+        assert!(Catalog::from_signed_toml(tampered.as_bytes(), &sig_hex, &pub_hex).is_err());
     }
 
     #[test]

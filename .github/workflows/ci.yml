@@ -32,6 +32,12 @@ jobs:
       - name: Privacy invariant check
         if: runner.os == 'Linux'
         run: python3 scripts/check_no_network.py
+      - name: Runtime blocked-egress test (no network namespace)
+        if: runner.os == 'Linux'
+        run: |
+          cargo build -p squawk-cli
+          sudo unshare -n ./target/debug/squawk soak --seconds 6 --accel 10
+          sudo unshare -n ./target/debug/squawk process "um hello world twenty three period"
       - name: Clippy (deny warnings)
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Rust tests (unit, property, integration, doctests)

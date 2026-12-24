@@ -39,6 +39,25 @@ jobs:
       - name: Validate Renovate config
         run: npx --yes --package renovate -- renovate-config-validator renovate.json5
 
+  coverage-and-mutation:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - run: rustup toolchain install 1.100.1 --component llvm-tools-preview --profile minimal
+      - uses: Swatinem/rust-cache@f13886b937689c021905a6b90929199931d60db1 # v2.8.1
+      - name: Install cargo-llvm-cov and cargo-mutants
+        run: |
+          cargo install cargo-llvm-cov --locked
+          cargo install cargo-mutants --locked
+      - name: Coverage report
+        run: cargo llvm-cov --workspace --exclude squawk-app --lcov --output-path lcov.info
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage
+          path: lcov.info
+      - name: Mutation testing (core crates, nightly signal)
+        run: cargo mutants --package squawk-core --package squawk-models --timeout 30
+
   fuzz-smoke:
     runs-on: ubuntu-26.04
     strategy:

@@ -10,8 +10,16 @@ import { History } from "./components/History";
 import { ModelManager } from "./components/ModelManager";
 import { Overlay, setOverlayLevel } from "./components/Overlay";
 import { Settings } from "./components/Settings";
+import { Vocabulary } from "./components/Vocabulary";
+import { t } from "./i18n";
 
-type Tab = "models" | "settings" | "history" | "overlay" | "wizard";
+type Tab =
+  | "models"
+  | "settings"
+  | "history"
+  | "vocabulary"
+  | "overlay"
+  | "wizard";
 
 interface Props {
   api?: SquawkApi;
@@ -31,32 +39,23 @@ export function App({ api = defaultApi }: Props) {
       .daemonStatus()
       .then(setDaemonStatus)
       .catch(() => setDaemonStatus("daemon offline"));
-    // Simulate a 60 Hz meter from a local source; the real app receives
-    // throttled audio levels over IPC.
-    let raf = 0;
-    const tick = () => {
-      setOverlayLevel(0);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return api.onAudioLevel((level) => setOverlayLevel(level.rms));
   }, [api]);
 
   const tabs: Array<[Tab, string]> = [
-    ["models", "Models"],
-    ["settings", "Settings"],
-    ["history", "History"],
-    ["overlay", "Overlay"],
-    ["wizard", "First-run setup"],
+    ["models", t("nav.models")],
+    ["settings", t("nav.settings")],
+    ["history", t("nav.history")],
+    ["vocabulary", t("nav.vocabulary")],
+    ["overlay", t("nav.overlay")],
+    ["wizard", t("nav.wizard")],
   ];
 
   return (
     <div className="app">
       <header>
         <h1>Squawk</h1>
-        <p className="tagline">
-          Local-first voice dictation. Private by construction.
-        </p>
+        <p className="tagline">{t("app.tagline")}</p>
         <output className="daemon-status">{daemonStatus}</output>
       </header>
       <nav aria-label="Main navigation">
@@ -79,6 +78,7 @@ export function App({ api = defaultApi }: Props) {
           <Settings api={api} onConfigChange={setConfig} />
         )}
         {tab === "history" && <History api={api} />}
+        {tab === "vocabulary" && <Vocabulary api={api} />}
         {tab === "overlay" && (
           <Overlay
             recording={false}

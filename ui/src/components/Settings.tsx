@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { type Config, DEFAULT_CONFIG, type SquawkApi } from "../api";
+import { t } from "../i18n";
 
 interface Props {
   api: SquawkApi;
@@ -24,7 +25,7 @@ export function Settings({ api, onConfigChange }: Props) {
     try {
       await api.saveConfig(config);
       onConfigChange(config);
-      setStatus("Settings saved locally.");
+      setStatus(t("settings.saved"));
     } catch (e) {
       setStatus(e instanceof Error ? e.message : String(e));
     }
@@ -32,7 +33,7 @@ export function Settings({ api, onConfigChange }: Props) {
 
   return (
     <section aria-labelledby="settings-heading">
-      <h2 id="settings-heading">Settings</h2>
+      <h2 id="settings-heading">{t("settings.heading")}</h2>
       <form
         onSubmit={(e) => {
           e.preventDefault();

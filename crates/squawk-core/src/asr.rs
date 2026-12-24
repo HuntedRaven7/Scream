@@ -202,6 +202,14 @@ impl FakeAsr {
             fail_with: None,
         }
     }
+
+    /// Create a fake engine that always returns `text`.
+    pub fn with_canned(text: impl Into<String>) -> Self {
+        Self {
+            canned: Some(text.into()),
+            ..Self::new()
+        }
+    }
 }
 
 impl AsrEngine for FakeAsr {

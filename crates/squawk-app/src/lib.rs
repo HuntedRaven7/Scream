@@ -7,10 +7,13 @@
 #![warn(missing_docs)]
 
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use squawk_core::config::{self, Config};
-use squawk_core::history::{HistoryStore, TranscriptEntry, load_or_create_key};
+use squawk_core::history::{
+    DictionaryEntry, HistoryStore, Snippet, TranscriptEntry, load_or_create_key,
+};
 use squawk_core::text::{PipelineConfig, ProcessContext, process};
 use squawk_models::catalog::{Catalog, ModelRole};
 use squawk_models::store::{
@@ -18,8 +21,10 @@ use squawk_models::store::{
 };
 use tauri::{Emitter, State};
 
-/// The bundled, hash-pinned model catalog.
+/// The bundled, hash-pinned model catalog and its detached Ed25519 signature.
 const BUNDLED_CATALOG: &str = include_str!("../../../models/catalog.toml");
+const BUNDLED_CATALOG_SIG: &str = include_str!("../../../models/catalog.toml.sig");
+const CATALOG_PUBLIC_KEY: &str = include_str!("../../../models/catalog.pub");
 
 /// Shared application state.
 pub struct AppState {
@@ -33,6 +38,10 @@ pub struct AppState {
     pub defaults_path: PathBuf,
     /// Mutable configuration.
     pub config: Mutex<Config>,
+    /// Flag used to stop the dedicated capture thread.
+    pub capture_stop: Arc<AtomicBool>,
+    /// Lock-free ring shared between the audio callback and the capture thread.
+    pub capture_ring: Arc<Mutex<squawk_core::audio::AudioRing>>,
 }
 
 impl AppState {
@@ -50,6 +59,10 @@ impl AppState {
             key_path: data_dir.join("history.key"),
             defaults_path: data_dir.join("model-defaults.json"),
             config: Mutex::new(cfg),
+            capture_stop: Arc::new(AtomicBool::new(false)),
+            capture_ring: Arc::new(Mutex::new(squawk_core::audio::AudioRing::new(
+                squawk_core::audio::ASR_SAMPLE_RATE as usize,
+            ))),
         })
     }
 
@@ -66,10 +79,17 @@ impl AppState {
         if let Some(dir) = &cfg.models_dir {
             let path = dir.join("catalog.toml");
             if path.exists() {
-                return Catalog::from_file(path).map_err(|e| e.to_string());
+                // User-supplied catalogs must be signed by the same key.
+                return Catalog::load_signed_file(path, CATALOG_PUBLIC_KEY.trim())
+                    .map_err(|e| e.to_string());
             }
         }
-        Catalog::from_toml(BUNDLED_CATALOG).map_err(|e| e.to_string())
+        Catalog::from_signed_toml(
+            BUNDLED_CATALOG.as_bytes(),
+            BUNDLED_CATALOG_SIG.trim(),
+            CATALOG_PUBLIC_KEY.trim(),
+        )
+        .map_err(|e| e.to_string())
     }
 
     fn model_store(&self, cfg: &Config) -> Result<ModelStore, String> {
@@ -270,6 +290,99 @@ fn history_delete_all(state: State<'_, AppState>) -> Result<(), String> {
     state.history(&cfg)?.delete_all().map_err(|e| e.to_string())
 }
 
+/// List custom dictionary replacements.
+#[tauri::command]
+fn dictionary_list(state: State<'_, AppState>) -> Result<Vec<DictionaryEntry>, String> {
+    let cfg = state.config.lock().map_err(|e| e.to_string())?;
+    state.history(&cfg)?.dictionary().map_err(|e| e.to_string())
+}
+
+/// Upsert a custom dictionary replacement.
+#[tauri::command]
+fn dictionary_set(from: String, to: String, state: State<'_, AppState>) -> Result<(), String> {
+    let cfg = state.config.lock().map_err(|e| e.to_string())?;
+    state
+        .history(&cfg)?
+        .set_dictionary(&DictionaryEntry { from, to })
+        .map_err(|e| e.to_string())
+}
+
+/// Delete a custom dictionary replacement.
+#[tauri::command]
+fn dictionary_delete(phrase: String, state: State<'_, AppState>) -> Result<(), String> {
+    let cfg = state.config.lock().map_err(|e| e.to_string())?;
+    state
+        .history(&cfg)?
+        .delete_dictionary(&phrase)
+        .map_err(|e| e.to_string())
+}
+
+/// List spoken snippets.
+#[tauri::command]
+fn snippets_list(state: State<'_, AppState>) -> Result<Vec<Snippet>, String> {
+    let cfg = state.config.lock().map_err(|e| e.to_string())?;
+    state.history(&cfg)?.snippets().map_err(|e| e.to_string())
+}
+
+/// Upsert a spoken snippet.
+#[tauri::command]
+fn snippets_set(
+    trigger: String,
+    expansion: String,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let cfg = state.config.lock().map_err(|e| e.to_string())?;
+    state
+        .history(&cfg)?
+        .set_snippet(&Snippet { trigger, expansion })
+        .map_err(|e| e.to_string())
+}
+
+/// Delete a spoken snippet.
+#[tauri::command]
+fn snippets_delete(trigger: String, state: State<'_, AppState>) -> Result<(), String> {
+    let cfg = state.config.lock().map_err(|e| e.to_string())?;
+    state
+        .history(&cfg)?
+        .delete_snippet(&trigger)
+        .map_err(|e| e.to_string())
+}
+
+/// Start live microphone capture on a dedicated thread, publishing throttled
+/// `audio-level` events (<= 60 Hz) for the overlay. The cpal callback itself
+/// only writes to the lock-free ring.
+#[tauri::command]
+fn start_capture(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    use squawk_core::audio::{CpalSource, LevelMeter};
+    state.capture_stop.store(false, Ordering::SeqCst);
+    let ring = Arc::clone(&state.capture_ring);
+    let stop = Arc::clone(&state.capture_stop);
+    let source = CpalSource::open_default(ring).map_err(|e| e.to_string())?;
+    let sample_rate = source.sample_rate();
+    std::thread::spawn(move || {
+        let mut meter = LevelMeter::default();
+        let mut buf = vec![0.0_f32; 1600];
+        while !stop.load(Ordering::Relaxed) {
+            let n = source.drain(&mut buf);
+            if n > 0 {
+                if let Some(level) = meter.update(&buf[..n], std::time::Instant::now()) {
+                    let _ = app.emit("audio-level", serde_json::json!(level));
+                }
+            } else {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+        }
+        tracing::info!(sample_rate, "capture thread stopped");
+    });
+    Ok(())
+}
+
+/// Stop live microphone capture.
+#[tauri::command]
+fn stop_capture(state: State<'_, AppState>) {
+    state.capture_stop.store(true, Ordering::SeqCst);
+}
+
 /// Query the headless daemon over the owner-only local socket.
 #[tauri::command]
 fn daemon_status() -> Result<String, String> {
@@ -316,6 +429,14 @@ pub fn run() {
             process_text,
             history_search,
             history_delete_all,
+            dictionary_list,
+            dictionary_set,
+            dictionary_delete,
+            snippets_list,
+            snippets_set,
+            snippets_delete,
+            start_capture,
+            stop_capture,
             daemon_status,
         ])
         .run(tauri::generate_context!())
@@ -327,8 +448,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn bundled_catalog_is_valid() {
-        let catalog = Catalog::from_toml(BUNDLED_CATALOG).unwrap();
+    fn bundled_catalog_is_signed_and_valid() {
+        let catalog = Catalog::from_signed_toml(
+            BUNDLED_CATALOG.as_bytes(),
+            BUNDLED_CATALOG_SIG.trim(),
+            CATALOG_PUBLIC_KEY.trim(),
+        )
+        .unwrap();
         assert!(!catalog.models.is_empty());
         let _ = PipelineConfig::default();
     }

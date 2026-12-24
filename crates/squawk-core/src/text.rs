@@ -6,6 +6,9 @@
 //! disabled, and spoken symbol names are expanded.
 
 use std::collections::BTreeMap;
+use std::io::{Read, Write};
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use unicode_segmentation::UnicodeSegmentation;
@@ -409,6 +412,59 @@ pub fn apply_snippets(input: &str, snippets: &BTreeMap<String, String>) -> Strin
     out
 }
 
+/// Maximum output accepted from a user transcription hook.
+pub const MAX_HOOK_OUTPUT: usize = 64 * 1024;
+
+/// Run an optional user-provided transcription hook (stdin -> stdout) with
+/// a strict timeout and bounded output. The hook is invoked directly (no shell)
+/// and is off by default; failures fall back to the deterministic pipeline.
+pub fn run_transcription_hook(
+    executable: &std::path::Path,
+    input: &str,
+    timeout: Duration,
+) -> std::result::Result<String, String> {
+    let mut child = Command::new(executable)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("hook spawn failed: {e}"))?;
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin
+            .write_all(input.as_bytes())
+            .map_err(|e| format!("hook stdin failed: {e}"))?;
+    }
+    let started = Instant::now();
+    let mut stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| "hook stdout unavailable".to_string())?;
+    let mut output = Vec::new();
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => {
+                let mut rest = Vec::new();
+                stdout.read_to_end(&mut rest).map_err(|e| e.to_string())?;
+                output.extend(rest);
+                break;
+            }
+            Ok(None) if started.elapsed() >= timeout => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("hook timed out".into());
+            }
+            Ok(None) => {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Err(e) => return Err(format!("hook wait failed: {e}")),
+        }
+    }
+    if output.len() > MAX_HOOK_OUTPUT {
+        return Err("hook output exceeded size limit".into());
+    }
+    String::from_utf8(output).map_err(|e| format!("hook output is not UTF-8: {e}"))
+}
+
 /// Split `text` into chunks of at most `max_chars`, never splitting a
 /// grapheme cluster. Invariant: `chunks.concat() == text`.
 pub fn chunk_text(text: &str, max_chars: usize) -> Vec<String> {
@@ -487,6 +543,29 @@ mod tests {
         );
         assert_eq!(out.commands, vec![VoiceCommand::DeleteThat]);
         assert_eq!(out.text, "");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn transcription_hook_runs_and_is_bounded() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let script = dir.path().join("hook.sh");
+        std::fs::write(&script, "#!/bin/sh\nprintf 'hook:'\ncat\n").unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let out = run_transcription_hook(&script, "hello", Duration::from_secs(2)).unwrap();
+        assert_eq!(out, "hook:hello");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn transcription_hook_timeout_is_enforced() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let script = dir.path().join("slow.sh");
+        std::fs::write(&script, "#!/bin/sh\nsleep 5\n").unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(run_transcription_hook(&script, "hello", Duration::from_millis(100)).is_err());
     }
 
     #[test]

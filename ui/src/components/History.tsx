@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SquawkApi, TranscriptEntry } from "../api";
+import { t } from "../i18n";
 
 interface Props {
   api: SquawkApi;
@@ -28,13 +29,10 @@ export function History({ api }: Props) {
 
   return (
     <section aria-labelledby="history-heading">
-      <h2 id="history-heading">History</h2>
-      <p>
-        Transcripts are kept locally for 30 days and encrypted at rest by
-        default.
-      </p>
+      <h2 id="history-heading">{t("history.heading")}</h2>
+      <p>{t("history.privacy")}</p>
       {error && <output className="error">{error}</output>}
-      <label htmlFor="history-search">Search transcripts</label>
+      <label htmlFor="history-search">{t("history.search")}</label>
       <input
         id="history-search"
         value={query}

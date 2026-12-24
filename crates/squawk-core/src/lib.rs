@@ -16,6 +16,7 @@ pub mod audio;
 pub mod config;
 pub mod history;
 pub mod journal;
+pub mod longform;
 pub mod session;
 pub mod text;
 pub mod vad;
