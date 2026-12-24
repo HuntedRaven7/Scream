@@ -1,8 +1,53 @@
 //! `squawk` CLI: local IPC control, evaluation, soak and model management.
 
+#[cfg(unix)]
 mod ipc;
 mod soak;
 mod wer;
+
+#[cfg(not(unix))]
+mod ipc {
+    use std::path::PathBuf;
+
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum IpcCommand {
+        Toggle,
+        Start,
+        Stop,
+        Cancel,
+        Status,
+    }
+
+    pub fn socket_path() -> std::io::Result<PathBuf> {
+        Ok(PathBuf::from("squawk-pipe"))
+    }
+
+    #[derive(Debug, serde::Serialize)]
+    pub struct IpcResponse {
+        pub ok: bool,
+        pub status: String,
+    }
+
+    pub fn send(_path: &std::path::Path, _command: &IpcCommand) -> std::io::Result<IpcResponse> {
+        Ok(IpcResponse {
+            ok: false,
+            status: "Windows named-pipe IPC is tracked in issue #43".into(),
+        })
+    }
+
+    pub fn serve<F>(_path: &std::path::Path, _handler: F) -> std::io::Result<()>
+    where
+        F: FnMut(IpcCommand) -> IpcResponse,
+    {
+        Err(std::io::Error::other(
+            "Windows named-pipe IPC is tracked in issue #43",
+        ))
+    }
+
+    pub fn to_hotkey_event(_command: &IpcCommand) -> Option<squawk_platform::hotkeys::HotkeyEvent> {
+        None
+    }
+}
 
 use std::path::PathBuf;
 use std::time::Instant;
