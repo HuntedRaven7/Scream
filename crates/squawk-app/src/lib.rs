@@ -148,13 +148,15 @@ fn download_model(
         .ok_or_else(|| format!("unknown model: {id}"))?;
     let store = state.model_store(&cfg)?;
     let mut last_emit = std::time::Instant::now() - std::time::Duration::from_millis(120);
-    let mut on_progress = |p: squawk_models::DownloadProgress| {
+    let emit_app = app.clone();
+    let emit_id = id.clone();
+    let mut on_progress = move |p: squawk_models::DownloadProgress| {
         if last_emit.elapsed() >= std::time::Duration::from_millis(100) {
             last_emit = std::time::Instant::now();
-            let _ = app.emit(
+            let _ = emit_app.emit(
                 "model-download-progress",
                 serde_json::json!({
-                    "id": id,
+                    "id": emit_id,
                     "bytes_done": p.bytes_done,
                     "total_bytes": p.total_bytes,
                 }),
