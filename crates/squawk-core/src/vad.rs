@@ -2,9 +2,10 @@
 //!
 //! The hysteresis state machine and segmenter are pure and independent of any
 //! ONNX runtime, so their invariants can be property-tested on arbitrary
-//! probability streams. [`SileroVad`] is an ONNX-backed implementation behind
-//! the `silero` feature; [`EnergyVad`] is a deterministic local fallback used
-//! for tests and low-resource machines.
+//! probability streams. `OrtSileroVad` (aliased as `SileroVad`) is the real
+//! Silero VAD v5 ONNX inference implementation behind the `silero-ort` feature;
+//! [`EnergyVad`] is a deterministic local fallback used for tests and
+//! low-resource machines.
 
 use serde::{Deserialize, Serialize};
 
@@ -302,28 +303,183 @@ impl Vad for EnergyVad {
     }
 }
 
-/// Silero VAD v5 ONNX backend integration point (tracked in #12).
+/// ONNX Runtime backed Silero VAD v5 (`silero-ort` feature).
 ///
-/// The pure hysteresis/segmentation logic above is engine-agnostic. The ONNX
-/// model file is managed by `squawk-models` and loaded by the native runtime
-/// when the `silero` feature is enabled in a hardware build; this core build
-/// stays free of native ML dependencies so tests run anywhere.
-#[derive(Debug, Clone)]
-pub struct SileroVadConfig {
-    /// Speech start probability threshold.
-    pub start_threshold: f32,
-    /// Speech end probability threshold.
-    pub end_threshold: f32,
-}
+/// The model file (`silero_vad_v5.onnx`, catalog id `silero-vad-v5`) is
+/// downloaded and hash-verified by `squawk-models`; this module only reads the
+/// local path passed to [`OrtSileroVad::new`] and performs in-process CPU
+/// inference. No audio, transcript or telemetry data leaves the process.
+#[cfg(feature = "silero-ort")]
+pub mod silero {
+    use std::path::Path;
+    use std::sync::OnceLock;
 
-impl Default for SileroVadConfig {
-    fn default() -> Self {
-        Self {
-            start_threshold: 0.5,
-            end_threshold: 0.35,
+    use ort::environment::Environment;
+    use ort::session::{Session, builder::GraphOptimizationLevel};
+    use ort::value::{Outlet, TensorRef};
+
+    use crate::{Error, Result};
+
+    use super::{VAD_FRAME_SAMPLES, Vad};
+
+    /// Sample rate the catalog model is exported for.
+    const SAMPLE_RATE_HZ: i64 = 16_000;
+    /// Silero's recurrent state shape `[2, 1, 128]` (hidden and cell state).
+    const STATE_SHAPE: [i64; 3] = [2, 1, 128];
+    /// Flat element count of [`STATE_SHAPE`].
+    const STATE_LEN: usize = 256;
+
+    /// Return the single process-wide ONNX Runtime environment with telemetry
+    /// explicitly disabled (ort enables it by default).
+    ///
+    /// Shared by all `ort`-backed features (e.g. Silero VAD and Parakeet ASR)
+    /// because `ort` permits only one [`Environment`] per process.
+    pub fn ort_environment() -> ort::Result<&'static Environment> {
+        static ENVIRONMENT: OnceLock<Environment> = OnceLock::new();
+        ENVIRONMENT.get_or_try_init(|| {
+            ort::init()
+                .with_name("squawk-vad")
+                .with_telemetry(false)
+                .build()
+        })
+    }
+
+    fn build_session(model_path: &Path) -> ort::Result<Session> {
+        Session::builder(ort_environment()?)?
+            .with_intra_threads(1)?
+            .with_optimization_level(GraphOptimizationLevel::Level1)?
+            .commit_from_file(model_path)
+    }
+
+    /// Resolve an output by preferred ONNX names, falling back to its index.
+    fn resolve_output_name(
+        outputs: &[Outlet],
+        preferred: &[&str],
+        fallback_index: usize,
+    ) -> Result<String> {
+        if let Some(name) = preferred.iter().find_map(|candidate| {
+            outputs
+                .iter()
+                .find(|outlet| outlet.name() == *candidate)
+                .map(|outlet| outlet.name().to_owned())
+        }) {
+            return Ok(name);
+        }
+        outputs
+            .get(fallback_index)
+            .map(|outlet| outlet.name().to_owned())
+            .ok_or_else(|| Error::Model("silero VAD model is missing an expected output".into()))
+    }
+
+    fn model_err(err: ort::Error) -> Error {
+        Error::Model(format!("silero VAD ONNX error: {err}"))
+    }
+
+    /// Real-time Silero VAD v5 inference via ONNX Runtime (CPU).
+    ///
+    /// Keeps the `[2, 1, 128]` recurrent state between frames; call [`Self::reset`]
+    /// at dictation boundaries. Each call consumes exactly one 30 ms / 480-sample
+    /// 16 kHz mono frame.
+    #[derive(Debug)]
+    pub struct OrtSileroVad {
+        session: Session,
+        state: [f32; STATE_LEN],
+        prob_output: String,
+        state_output: String,
+    }
+
+    /// Alias for [`OrtSileroVad`], matching the historical type name.
+    pub type SileroVad = OrtSileroVad;
+
+    impl OrtSileroVad {
+        /// Load the Silero VAD v5 ONNX graph from `model_path`.
+        ///
+        /// The caller is responsible for verifying the catalog SHA-256 before
+        /// passing a path. Inputs are resolved positionally (`audio`, `state`,
+        /// `sample_rate`, as verified for `silero_vad_v5.onnx`), while output
+        /// names are read from session metadata with index fallback.
+        pub fn new<P: AsRef<Path>>(model_path: P) -> Result<Self> {
+            let session = build_session(model_path.as_ref()).map_err(model_err)?;
+            if session.inputs().len() < 3 {
+                return Err(Error::Model("silero VAD model must expose 3 inputs".into()));
+            }
+            if session.outputs().len() < 2 {
+                return Err(Error::Model(
+                    "silero VAD model must expose 2 outputs".into(),
+                ));
+            }
+            let prob_output = resolve_output_name(
+                session.outputs(),
+                &["output", "probs", "speech_probability"],
+                0,
+            )?;
+            let state_output =
+                resolve_output_name(session.outputs(), &["stateN", "state_out", "state"], 1)?;
+            if prob_output == state_output {
+                return Err(Error::Model(
+                    "silero VAD model has ambiguous output names".into(),
+                ));
+            }
+            Ok(Self {
+                session,
+                state: [0.0; STATE_LEN],
+                prob_output,
+                state_output,
+            })
+        }
+
+        /// Clear the recurrent state (call when starting or cancelling a session).
+        pub fn reset(&mut self) {
+            self.state.fill(0.0);
+        }
+    }
+
+    impl Vad for OrtSileroVad {
+        fn probability(&mut self, frame: &[f32]) -> Result<f32> {
+            if frame.len() != VAD_FRAME_SAMPLES {
+                return Err(Error::Audio(format!(
+                    "silero VAD expects {VAD_FRAME_SAMPLES} samples, got {}",
+                    frame.len()
+                )));
+            }
+            let sample_rate = [SAMPLE_RATE_HZ];
+            // Borrowed tensor views avoid copying the frame and recurrent state.
+            let audio = TensorRef::from_array_view(([1_i64, VAD_FRAME_SAMPLES as i64], frame))
+                .map_err(model_err)?;
+            let state =
+                TensorRef::from_array_view((STATE_SHAPE, &self.state[..])).map_err(model_err)?;
+            let sr = TensorRef::from_array_view(((), &sample_rate[..])).map_err(model_err)?;
+
+            let outputs = self
+                .session
+                .run(ort::inputs![audio, state, sr])
+                .map_err(model_err)?;
+            let prob_value = outputs
+                .get(self.prob_output.as_str())
+                .ok_or_else(|| Error::Model("silero VAD probability output missing".into()))?;
+            let probability = prob_value.try_extract_scalar::<f32>().map_err(model_err)?;
+            let state_value = outputs
+                .get(self.state_output.as_str())
+                .ok_or_else(|| Error::Model("silero VAD state output missing".into()))?;
+            let (_, next_state) = state_value.try_extract_tensor::<f32>().map_err(model_err)?;
+            if next_state.len() != STATE_LEN {
+                return Err(Error::Model(format!(
+                    "silero VAD state has {} elements, expected {STATE_LEN}",
+                    next_state.len()
+                )));
+            }
+            self.state.copy_from_slice(next_state);
+            Ok(if probability.is_finite() {
+                probability.clamp(0.0, 1.0)
+            } else {
+                0.0
+            })
         }
     }
 }
+
+#[cfg(feature = "silero-ort")]
+pub use silero::{OrtSileroVad, SileroVad, ort_environment};
 
 #[cfg(test)]
 mod tests {

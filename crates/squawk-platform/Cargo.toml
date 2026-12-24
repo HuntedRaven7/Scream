@@ -16,7 +16,17 @@ windows-native = ["dep:windows-sys"]
 serde.workspace = true
 unicode-segmentation = "1.12"
 zbus = { version = "6.8", optional = true }
-windows-sys = { version = "0.101", optional = true, features = ["Win32_System_Pipes", "Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem"] }
+windows-sys = { version = "0.101", optional = true, features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Pipes",
+    "Win32_Storage_FileSystem",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 [dev-dependencies]
 proptest.workspace = true

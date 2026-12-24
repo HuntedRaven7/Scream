@@ -2,8 +2,9 @@
 //!
 //! On Wayland, global shortcuts vary by compositor; the recommended universal
 //! path is binding `squawk --toggle` in the compositor, which feeds the same
-//! `HotkeyEvent` stream through the local IPC socket. The XDG GlobalShortcuts
-//! portal path is tracked as a follow-up.
+//! `HotkeyEvent` stream through the local IPC socket. Where the compositor
+//! implements the XDG GlobalShortcuts portal, `portal::PortalHotkeys`
+//! (feature `wayland-portal`) provides a portal-backed backend instead.
 
 use serde::{Deserialize, Serialize};
 

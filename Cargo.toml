@@ -43,7 +43,9 @@ squawk-platform = { path = "crates/squawk-platform" }
 squawk-testkit = { path = "crates/squawk-testkit" }
 
 [workspace.lints.rust]
-unsafe_code = "forbid"
+# `deny` (not `forbid`) so audited FFI shims can opt in locally with
+# `#[allow(unsafe_code)]`; all other unsafe code remains a CI error.
+unsafe_code = "deny"
 missing_docs = "warn"
 
 [workspace.lints.clippy]

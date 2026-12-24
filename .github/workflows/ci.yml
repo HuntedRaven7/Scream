@@ -32,6 +32,14 @@ jobs:
       - name: Privacy invariant check
         if: runner.os == 'Linux'
         run: python3 scripts/check_no_network.py
+      - name: Wayland portal feature check
+        if: runner.os == 'Linux'
+        run: cargo check -p squawk-platform --features wayland-portal
+      - name: Windows native feature check
+        if: runner.os == 'Windows'
+        run: |
+          cargo check -p squawk-platform --features windows-native
+          cargo check -p squawk-cli --features windows-native
       - name: Runtime blocked-egress test (no network namespace)
         if: runner.os == 'Linux'
         run: |

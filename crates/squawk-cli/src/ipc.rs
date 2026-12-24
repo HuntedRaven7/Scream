@@ -1,8 +1,9 @@
 //! Single-instance, owner-only local IPC for `squawk --toggle` etc.
 //!
 //! On Unix a socket in a `0700` directory with `0600` permissions provides
-//! owner-only access without any unsafe libc calls. Windows named pipes are
-//! handled by the same JSON-line protocol in the platform layer (tracked in #18).
+//! owner-only access without any unsafe libc calls. On Windows the same
+//! JSON-line protocol runs over an owner-only named pipe in `named_pipe.rs`
+//! (issue #43; wired from `main.rs`).
 
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;

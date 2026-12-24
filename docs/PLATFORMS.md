@@ -12,7 +12,13 @@ Global hotkeys and text injection vary by compositor. Universal path: bind `squa
 | Sway / wlroots | `bindsym $mod+Space exec squawk --toggle` |
 | Hyprland | `bind = $mainMod, Space, exec, squawk --toggle` |
 
-The XDG GlobalShortcuts portal path is tracked as a follow-up issue.
+### XDG GlobalShortcuts portal (optional)
+
+With the `wayland-portal` feature enabled, `squawk-platform::portal::PortalHotkeys` implements `Hotkeys` over the XDG GlobalShortcuts portal (`org.freedesktop.portal.GlobalShortcuts`) using `zbus` on the local session bus only — no network access. It creates a portal session, binds the configured XDG Shortcuts trigger (e.g. `<Primary><Alt>Space`), and maps `Activated` / `Deactivated` to `HotkeyEvent::Press` / `Release` in hold mode (or `Toggle` in toggle/hands-free mode).
+
+- Requires `xdg-desktop-portal` with a backend that implements GlobalShortcuts, plus a session bus. Many compositors and portal backends do not implement it yet (for example, COSMIC and older wlroots setups); in those cases `PortalHotkeys::connect` or `register` returns an error instead of failing silently.
+- Binding may prompt the user with a portal permissions dialog; a cancelled or rejected response is reported as `PortalError::Unavailable`.
+- **Fallback:** bind `squawk --toggle` (or `--start` / `--stop` / `--cancel`) in the compositor's own shortcut settings as shown in the table above. This works on every Wayland compositor and feeds the same hotkey state machine through the owner-only local IPC socket.
 
 ## Linux — X11
 Global hotkeys via XGrabKey / compositor binding; text insertion via `xclip`/`xsel` + `xdotool`. E2E runs under Xvfb.
@@ -25,3 +31,7 @@ Requires Microphone, Input Monitoring and Accessibility permissions. Unsigned bu
 
 ## Windows (x64)
 Unsigned builds trigger SmartScreen ("More info → Run anyway") after verifying the release hash. Elevated target windows may block synthetic input.
+
+Local IPC uses an owner-only named pipe `\\.\pipe\squawk-<user>` (`crates/squawk-cli/src/named_pipe.rs`, issue #43) with the same JSON-line protocol as the Unix socket. `PIPE_REJECT_REMOTE_CLIENTS` disables remote SMB access and an explicit DACL grants `GENERIC_ALL` only to the current process token's user SID; `--socket` accepts a custom `\\.\pipe\...` path. Bind `squawk --toggle` in Windows shortcut settings (or a hotkey tool) to drive the daemon.
+
+**Limitation:** named pipes require the pipe object namespace and a Win32 token query; they are unavailable inside some sandboxed/containerized sessions. Non-elevated processes cannot open a pipe created by an elevated daemon (and vice versa) because the DACL names a single account, which is intentional for privacy.

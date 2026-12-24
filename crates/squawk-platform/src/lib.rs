@@ -10,6 +10,7 @@ pub mod devices;
 pub mod hotkeys;
 pub mod insert;
 pub mod permissions;
+pub mod portal;
 
 pub use hotkeys::{HotkeyEvent, HotkeyStateMachine, Hotkeys};
 pub use insert::{InsertOptions, TextInserter};

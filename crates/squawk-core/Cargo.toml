@@ -10,7 +10,7 @@ license.workspace = true
 default = []
 cpal = ["dep:cpal"]
 silero-ort = ["dep:ort"]
-asr-ort = ["dep:ort"]
+asr-ort = ["dep:ort", "silero-ort"]
 asr-whisper = ["dep:whisper-rs"]
 
 [dependencies]

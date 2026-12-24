@@ -5,7 +5,11 @@ mod ipc;
 mod soak;
 mod wer;
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+#[path = "named_pipe.rs"]
+mod ipc;
+
+#[cfg(not(any(unix, windows)))]
 mod ipc {
     use std::path::PathBuf;
 
@@ -31,7 +35,7 @@ mod ipc {
     pub fn send(_path: &std::path::Path, _command: &IpcCommand) -> std::io::Result<IpcResponse> {
         Ok(IpcResponse {
             ok: false,
-            status: "Windows named-pipe IPC is tracked in issue #43".into(),
+            status: "local IPC is not available on this platform".into(),
         })
     }
 
@@ -40,7 +44,7 @@ mod ipc {
         F: FnMut(IpcCommand) -> IpcResponse,
     {
         Err(std::io::Error::other(
-            "Windows named-pipe IPC is tracked in issue #43",
+            "local IPC is not available on this platform",
         ))
     }
 
