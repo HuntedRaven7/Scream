@@ -21,3 +21,12 @@ Hosted Mend Renovate does not support `postUpgradeTasks`; a maintainer comments 
 
 ## Air-gapped import
 Use "Import a model from file" in the GUI (or `squawk models import <path> --sha256 <hash>`). Imported files are copied into the content-addressed store only after format and hash verification.
+
+## Native runtime dependencies
+
+Optional in-process inference features (`silero-ort`, `asr-ort`, `asr-whisper`)
+are off by default so CI stays fast and deterministic. `ort` is currently
+pinned to prerelease `2.0.0-rc.15` (ONNX Runtime provides the Silero v5 graph
+support that `tract-onnx` lacks); Renovate will move it to a stable 2.x when
+available. Enabling native features requires downloading the ONNX Runtime
+shared library at build time.

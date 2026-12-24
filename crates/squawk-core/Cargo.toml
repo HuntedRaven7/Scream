@@ -9,6 +9,9 @@ license.workspace = true
 [features]
 default = []
 cpal = ["dep:cpal"]
+silero-ort = ["dep:ort"]
+asr-ort = ["dep:ort"]
+asr-whisper = ["dep:whisper-rs"]
 
 [dependencies]
 chacha20poly1305.workspace = true
@@ -28,6 +31,8 @@ tracing.workspace = true
 unicode-segmentation = "1.12"
 zeroize.workspace = true
 cpal = { version = "0.16", optional = true }
+ort = { version = "2.0.0-rc.15", optional = true }
+whisper-rs = { version = "0.16", optional = true }
 
 [dev-dependencies]
 proptest.workspace = true

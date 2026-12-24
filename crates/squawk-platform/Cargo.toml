@@ -9,10 +9,14 @@ license.workspace = true
 [features]
 default = []
 native = []
+wayland-portal = ["dep:zbus"]
+windows-native = ["dep:windows-sys"]
 
 [dependencies]
 serde.workspace = true
 unicode-segmentation = "1.12"
+zbus = { version = "6.8", optional = true }
+windows-sys = { version = "0.101", optional = true, features = ["Win32_System_Pipes", "Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
 proptest.workspace = true
