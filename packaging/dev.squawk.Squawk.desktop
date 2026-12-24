@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Squawk
+Comment=Local-first private voice dictation
+Exec=squawk-desktop
+Icon=dev.squawk.Squawk
+Terminal=false
+Categories=AudioVideo;Accessibility;Office;
+Keywords=dictation;speech;voice;whisper;transcription;

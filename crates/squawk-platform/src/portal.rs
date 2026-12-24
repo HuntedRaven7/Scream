@@ -412,10 +412,10 @@ async fn await_response(
     .ok_or_else(|| PortalError::Unavailable(format!("timed out waiting for {method} response")))
 }
 
-fn parse_response(
-    msg: &Message,
+fn parse_response<'a>(
+    msg: &'a Message,
     method: &str,
-) -> Result<(u32, HashMap<String, Variant<'_>>), PortalError> {
+) -> Result<(u32, HashMap<String, Variant<'a>>), PortalError> {
     msg.body()
         .deserialize()
         .map_err(|e| PortalError::Protocol(format!("invalid {method} response: {e}")))

@@ -28,7 +28,7 @@ use std::ptr;
 
 use serde::{Deserialize, Serialize};
 use squawk_platform::hotkeys::HotkeyEvent;
-use windows_sys::Win32::Foundation::{BOOL, CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
+use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::Security::{
     ACCESS_ALLOWED_ACE, ACL, ACL_REVISION, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER, TokenUser,
 };
@@ -66,8 +66,8 @@ unsafe extern "system" {
         ndefaulttimeout: u32,
         lpsecurityattributes: *const SECURITY_ATTRIBUTES,
     ) -> HANDLE;
-    fn ConnectNamedPipe(hnamedpipe: HANDLE, lpoverlapped: *mut c_void) -> BOOL;
-    fn DisconnectNamedPipe(hnamedpipe: HANDLE) -> BOOL;
+    fn ConnectNamedPipe(hnamedpipe: HANDLE, lpoverlapped: *mut c_void) -> i32;
+    fn DisconnectNamedPipe(hnamedpipe: HANDLE) -> i32;
     fn CreateFileW(
         lpfilename: *const u16,
         dwdesiredaccess: u32,
@@ -83,51 +83,48 @@ unsafe extern "system" {
         nnumberofbytestoread: u32,
         lpnumberofbytesread: *mut u32,
         lpoverlapped: *mut c_void,
-    ) -> BOOL;
+    ) -> i32;
     fn WriteFile(
         hfile: HANDLE,
         lpbuffer: *const u8,
         nnumberofbytestowrite: u32,
         lpnumberofbyteswritten: *mut u32,
         lpoverlapped: *mut c_void,
-    ) -> BOOL;
-    fn WaitNamedPipeW(lpname: *const u16, ntimeout: u32) -> BOOL;
+    ) -> i32;
+    fn WaitNamedPipeW(lpname: *const u16, ntimeout: u32) -> i32;
     fn GetCurrentProcess() -> HANDLE;
 }
 
 #[link(name = "advapi32")]
 unsafe extern "system" {
-    fn OpenProcessToken(
-        processhandle: HANDLE,
-        desiredaccess: u32,
-        tokenhandle: *mut HANDLE,
-    ) -> BOOL;
+    fn OpenProcessToken(processhandle: HANDLE, desiredaccess: u32, tokenhandle: *mut HANDLE)
+    -> i32;
     fn GetTokenInformation(
         tokenhandle: HANDLE,
         tokeninformationclass: i32,
         tokeninformation: *mut c_void,
         tokeninformationlength: u32,
         returnlength: *mut u32,
-    ) -> BOOL;
-    fn InitializeSecurityDescriptor(psecuritydescriptor: *mut c_void, dwrevision: u32) -> BOOL;
-    fn InitializeAcl(pacl: *mut ACL, nacllength: u32, dwaclrevision: u32) -> BOOL;
+    ) -> i32;
+    fn InitializeSecurityDescriptor(psecuritydescriptor: *mut c_void, dwrevision: u32) -> i32;
+    fn InitializeAcl(pacl: *mut ACL, nacllength: u32, dwaclrevision: u32) -> i32;
     fn AddAccessAllowedAce(
         pacl: *mut ACL,
         dwacerevision: u32,
         accessmask: u32,
         psid: *mut c_void,
-    ) -> BOOL;
+    ) -> i32;
     fn SetSecurityDescriptorDacl(
         psecuritydescriptor: *mut c_void,
-        bdaclpresent: BOOL,
+        bdaclpresent: i32,
         pdacl: *const ACL,
-        bdacldefaulted: BOOL,
-    ) -> BOOL;
+        bdacldefaulted: i32,
+    ) -> i32;
     fn SetSecurityDescriptorOwner(
         psecuritydescriptor: *mut c_void,
         powner: *mut c_void,
-        bownerdefaulted: BOOL,
-    ) -> BOOL;
+        bownerdefaulted: i32,
+    ) -> i32;
     fn GetLengthSid(psid: *mut c_void) -> u32;
 }
 
@@ -271,7 +268,7 @@ fn open_client(wide: &[u16]) -> io::Result<HANDLE> {
             ptr::null(),
             OPEN_EXISTING,
             0,
-            0,
+            ptr::null_mut(),
         )
     };
     let raw = connect();
@@ -392,7 +389,7 @@ impl OwnerSecurity {
         // SAFETY: `GetCurrentProcess` returns a pseudo-handle; `token` is a
         // real handle wrapped in RAII immediately after creation.
         unsafe {
-            let mut token: HANDLE = 0;
+            let mut token: HANDLE = ptr::null_mut();
             if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
                 return Err(io::Error::last_os_error());
             }
@@ -462,7 +459,7 @@ struct Handle(HANDLE);
 
 impl Drop for Handle {
     fn drop(&mut self) {
-        if self.0 != INVALID_HANDLE_VALUE && self.0 != 0 {
+        if self.0 != INVALID_HANDLE_VALUE && !self.0.is_null() {
             // SAFETY: `self.0` is an owned Win32 handle closed exactly once.
             unsafe { CloseHandle(self.0) };
         }

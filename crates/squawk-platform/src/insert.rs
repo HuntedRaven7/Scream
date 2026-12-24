@@ -613,13 +613,13 @@ pub mod windows {
     use std::thread;
     use std::time::Duration;
 
-    use windows_sys::Win32::Foundation::HWND;
+    use windows_sys::Win32::Foundation::{GlobalFree, HWND};
     use windows_sys::Win32::System::DataExchange::{
         CloseClipboard, EmptyClipboard, GetClipboardData, IsClipboardFormatAvailable,
         OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
     };
     use windows_sys::Win32::System::Memory::{
-        GMEM_MOVEABLE, GlobalAlloc, GlobalFree, GlobalLock, GlobalSize, GlobalUnlock,
+        GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock,
     };
     use windows_sys::Win32::System::Ole::CF_UNICODETEXT;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
@@ -657,10 +657,10 @@ pub mod windows {
             // SAFETY: clipboard is open on this thread; the global handle is
             // unlocked before with_clipboard closes the clipboard.
             unsafe {
-                if IsClipboardFormatAvailable(CF_UNICODETEXT) == 0 {
+                if IsClipboardFormatAvailable(u32::from(CF_UNICODETEXT)) == 0 {
                     return Ok(None);
                 }
-                let handle = GetClipboardData(CF_UNICODETEXT);
+                let handle = GetClipboardData(u32::from(CF_UNICODETEXT));
                 if handle.is_null() {
                     return Ok(None);
                 }
@@ -706,7 +706,7 @@ pub mod windows {
                 }
                 ptr::copy_nonoverlapping(units.as_ptr(), ptr, units.len());
                 GlobalUnlock(global);
-                if SetClipboardData(CF_UNICODETEXT, global).is_null() {
+                if SetClipboardData(u32::from(CF_UNICODETEXT), global).is_null() {
                     GlobalFree(global);
                     return Err("SetClipboardData failed".into());
                 }
@@ -749,7 +749,8 @@ pub mod windows {
     }
 
     fn send_inputs(events: &[INPUT]) -> Result<(), String> {
-        let count = u32::try_from(events.len()).map_err(|_| "too many input events".into())?;
+        let count =
+            u32::try_from(events.len()).map_err(|_| String::from("too many input events"))?;
         // SAFETY: `events` is a valid slice of initialized INPUT structs and
         // `size_of::<INPUT>()` is the cbSize required by SendInput.
         let sent = unsafe { SendInput(count, events.as_ptr(), size_of::<INPUT>() as i32) };

@@ -1,0 +1,42 @@
+id: dev.squawk.Squawk
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+  - org.freedesktop.Sdk.Extension.node26
+command: squawk-desktop
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node26/bin
+  env:
+    CARGO_HOME: /run/build/Squawk/cargo
+    CARGO_TARGET_DIR: /run/build/Squawk/target
+    PNPM_HOME: /run/build/Squawk/pnpm-home
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=all
+  - --talk-name=org.freedesktop.portal.Desktop
+  - --filesystem=xdg-config/Squawk:create
+  - --filesystem=xdg-data/Squawk:create
+
+modules:
+  - name: Squawk
+    buildsystem: simple
+    build-commands:
+      - pnpm --dir ui install --frozen-lockfile --offline || pnpm --dir ui install --frozen-lockfile
+      - pnpm --dir ui build
+      - cargo build --release -p squawk-app
+      - install -Dm755 target/release/squawk-desktop /app/bin/squawk-desktop
+      - install -Dm644 models/catalog.toml /app/share/squawk/catalog.toml
+      - install -Dm644 models/catalog.toml.sig /app/share/squawk/catalog.toml.sig
+      - install -Dm644 models/catalog.pub /app/share/squawk/catalog.pub
+      - install -Dm644 packaging/dev.squawk.Squawk.desktop /app/share/applications/dev.squawk.Squawk.desktop
+      - install -Dm644 crates/squawk-app/icons/icon.png /app/share/icons/hicolor/128x128/apps/dev.squawk.Squawk.png
+    sources:
+      - type: dir
+        path: ..
