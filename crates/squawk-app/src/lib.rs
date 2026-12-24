@@ -14,7 +14,7 @@ use squawk_core::config::{self, Config};
 use squawk_core::history::{
     DictionaryEntry, HistoryStore, Snippet, TranscriptEntry, load_or_create_key,
 };
-use squawk_core::text::{PipelineConfig, ProcessContext, process};
+use squawk_core::text::{ProcessContext, process};
 use squawk_models::catalog::{Catalog, ModelRole};
 use squawk_models::store::{
     InstalledModel, ModelDefaults, ModelStore, default_models_dir, load_defaults, save_defaults,
@@ -446,6 +446,7 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use squawk_core::text::PipelineConfig;
 
     #[test]
     fn bundled_catalog_is_signed_and_valid() {
