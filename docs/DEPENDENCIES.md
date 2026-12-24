@@ -13,7 +13,7 @@ Open the **Dependency Dashboard**, tick the PRs you want (or "Create all pending
 All crates inherit versions from `[workspace.dependencies]` so Renovate bumps each dependency once. Tool versions live in `rust-toolchain.toml` and `.mise.toml`.
 
 ## Model catalog bumps
-Renovate's custom regex manager bumps pinned Hugging Face revisions in `models/catalog.toml`; a maintainer triggers `/rehash` to recompute SHA-256 via CI (hosted app has no `postUpgradeTasks`).
+Renovate's custom regex manager bumps pinned Hugging Face revisions in `models/catalog.toml`; a maintainer runs the `catalog-rehash` workflow from the Actions tab to recompute SHA-256 and then re-signs the catalog (hosted app has no `postUpgradeTasks`).
 
 ## Policy
 No new dependency without justification: license (`deny.toml`), maintenance, size, and privacy impact. Never add an HTTP client outside `squawk-models`.

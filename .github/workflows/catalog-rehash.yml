@@ -1,30 +1,26 @@
 name: catalog-rehash
 
 # Hosted Mend Renovate does not support postUpgradeTasks (#24).
-# After a Renovate PR bumps a Hugging Face revision, a maintainer comments
-# `/rehash` on that PR to recompute and commit catalog SHA-256 hashes.
+# After a Renovate PR bumps a Hugging Face revision, a maintainer runs this
+# workflow from the Actions tab (Workflows -> catalog-rehash -> Run workflow)
+# on the Renovate branch, then re-signs the catalog with the private key.
 
 on:
-  issue_comment:
-    types: [created]
   workflow_dispatch:
     inputs:
       model_id:
         description: "Model ID in models/catalog.toml (blank = all)"
         required: false
+        default: ""
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   rehash:
-    if: github.event_name == 'workflow_dispatch' || (github.event.issue.pull_request && startsWith(github.event.comment.body, '/rehash'))
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          ref: ${{ github.event.issue.pull_request && format('refs/pull/{0}/merge', github.event.issue.number) || github.ref }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26.15.1
