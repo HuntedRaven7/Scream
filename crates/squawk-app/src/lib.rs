@@ -407,9 +407,21 @@ fn start_capture(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<()
     state.capture_stop.store(false, Ordering::SeqCst);
     let ring = Arc::clone(&state.capture_ring);
     let stop = Arc::clone(&state.capture_stop);
-    let source = CpalSource::open_default(ring).map_err(|e| e.to_string())?;
-    let sample_rate = source.sample_rate();
+    // `cpal::Stream` is not `Send` on macOS, so the stream is created and
+    // owned entirely inside the dedicated capture thread.
+    let (tx, rx) = std::sync::mpsc::channel::<std::result::Result<u32, String>>();
     std::thread::spawn(move || {
+        let source = match CpalSource::open_default(ring) {
+            Ok(s) => s,
+            Err(e) => {
+                let _ = tx.send(Err(e.to_string()));
+                return;
+            }
+        };
+        let sample_rate = source.sample_rate();
+        if tx.send(Ok(sample_rate)).is_err() {
+            return;
+        }
         let mut meter = LevelMeter::default();
         let mut buf = vec![0.0_f32; 1600];
         while !stop.load(Ordering::Relaxed) {
@@ -424,6 +436,7 @@ fn start_capture(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<()
         }
         tracing::info!(sample_rate, "capture thread stopped");
     });
+    rx.recv().map_err(|e| e.to_string())??;
     Ok(())
 }
 
