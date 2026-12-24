@@ -1,71 +1,107 @@
 {
-  // Renovate configuration for Squawk (#24).
-  // Hosted by the Mend Renovate app; activate via Dependency Dashboard.
-  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: [
-    "config:best-practices",
-    ":semanticCommits",
-    "helpers:pinGitHubActionDigests",
+    'config:best-practices',
+    ':semanticCommits',
+    'helpers:pinGitHubActionDigests',
   ],
-  dependencyDashboard: true,
-  platform: "github",
-  repositoryCache: "enabled",
-  schedule: ["before 5am on monday"],
-  minimumReleaseAge: "3 days",
-  vulnerabilityAlerts: { enabled: true, minimumReleaseAge: "0 days" },
+  dependencyDashboard: {
+    enabled: true,
+  },
+  platform: 'github',
+  repositoryCache: 'enabled',
+  schedule: [
+    'before 5am on monday',
+  ],
+  minimumReleaseAge: '3 days',
+  vulnerabilityAlerts: {
+    enabled: true,
+    minimumReleaseAge: '0 days',
+  },
   prConcurrentLimit: 10,
   prHourlyLimit: 2,
-  rangeStrategy: "bump",
-
-  // Managers: cargo, npm/pnpm, github-actions, mise, rust-toolchain.
-  enabledManagers: ["cargo", "npm", "github-actions", "mise", "regex"],
-
+  rangeStrategy: 'bump',
+  enabledManagers: [
+    'cargo',
+    'npm',
+    'github-actions',
+    'mise',
+    'custom.regex',
+  ],
   packageRules: [
     {
-      matchManagers: ["github-actions"],
-      groupName: "GitHub Actions",
+      matchManagers: [
+        'github-actions',
+      ],
+      groupName: 'GitHub Actions',
       automerge: true,
     },
     {
-      matchManagers: ["npm"],
-      matchDepTypes: ["devDependencies"],
-      matchUpdateTypes: ["patch", "minor"],
-      groupName: "UI dev dependencies",
+      matchManagers: [
+        'npm',
+      ],
+      matchDepTypes: [
+        'devDependencies',
+      ],
+      matchUpdateTypes: [
+        'patch',
+        'minor',
+      ],
+      groupName: 'UI dev dependencies',
       automerge: true,
     },
     {
-      matchManagers: ["cargo"],
-      matchUpdateTypes: ["patch", "minor"],
-      groupName: "Rust patch and minor",
+      matchManagers: [
+        'cargo',
+      ],
+      matchUpdateTypes: [
+        'patch',
+        'minor',
+      ],
+      groupName: 'Rust patch and minor',
       automerge: false,
     },
     {
-      matchPackageNames: ["tauri", "tauri-build"],
-      groupName: "Tauri",
+      matchPackageNames: [
+        'tauri',
+        'tauri-build',
+      ],
+      groupName: 'Tauri',
       automerge: false,
     },
     {
-      matchPackageNames: ["whisper-rs", "ort", "sherpa-onnx", "rubato", "cpal", "ureq"],
-      groupName: "ML and networking runtimes",
+      matchPackageNames: [
+        'whisper-rs',
+        'ort',
+        'sherpa-onnx',
+        'rubato',
+        'cpal',
+        'ureq',
+      ],
+      groupName: 'ML and networking runtimes',
       automerge: false,
     },
   ],
-
-  // Custom regex managers for pinned tools and Hugging Face model revisions.
   customManagers: [
     {
-      customType: "regex",
-      managerFilePatterns: ["/^\\.mise\\.toml$/"],
-      matchStrings: ["(?<depName>[a-z-]+)\\s*=\\s*\"(?<currentValue>[0-9.]+)\""],
-      datasourceTemplate: "github-releases",
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^\\.mise\\.toml$/',
+      ],
+      matchStrings: [
+        '(?<depName>[a-z-]+)\\s*=\\s*"(?<currentValue>[0-9.]+)"',
+      ],
+      datasourceTemplate: 'github-releases',
     },
     {
-      customType: "regex",
-      managerFilePatterns: ["/^models\\/catalog\\.toml$/"],
-      matchStrings: [
-        "url\\s*=\\s*\"https:\\/\\/huggingface\\.co\\/(?<depName>[^\\/]+\\/[^\\/]+)\\/resolve\\/(?<currentValue>[0-9a-f]{40})\\/[^\"]+\"",
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^models\\/catalog\\.toml$/',
       ],
-      datasourceTemplate: "git-refs",
+      matchStrings: [
+        'url\\s*=\\s*"https:\\/\\/huggingface\\.co\\/(?<depName>[^\\/]+\\/[^\\/]+)\\/resolve\\/(?<currentValue>[0-9a-f]{40})\\/[^"]+"',
+      ],
+      datasourceTemplate: 'git-refs',
     },
   ],
 }
