@@ -27,6 +27,12 @@ fuzz/                    cargo-fuzz targets (separate workspace)
 docs/                    architecture, threat model, ADRs, user and contributor docs
 ```
 
+## Build policy
+
+Builds and heavy verification run in **GitHub Actions CI only**; do not run
+local builds or build-heavy checks on the maintainer's machine. Small source
+checks (e.g. `cargo fmt --check`, static scripts) are fine.
+
 ## Exact commands
 
 ```sh

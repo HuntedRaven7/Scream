@@ -538,7 +538,7 @@ pub mod capture {
 
         /// Drain captured frames into `out`.
         pub fn drain(&self, out: &mut [f32]) -> usize {
-            self.ring.lock().map(|mut r| r.pop(out)).unwrap_or(0)
+            self.ring.lock().map_or(0, |mut r| r.pop(out))
         }
 
         /// Native sample rate.
@@ -547,6 +547,9 @@ pub mod capture {
         }
     }
 }
+
+#[cfg(feature = "cpal")]
+pub use capture::CpalSource;
 
 #[cfg(test)]
 mod tests {
