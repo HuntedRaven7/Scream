@@ -15,7 +15,7 @@ name = "squawk-desktop"
 path = "src/main.rs"
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "2.8.1", features = [] }
 
 [dependencies]
 anyhow.workspace = true
@@ -24,7 +24,7 @@ serde_json.workspace = true
 squawk-core = { workspace = true, features = ["cpal"] }
 squawk-models.workspace = true
 squawk-platform.workspace = true
-tauri = { version = "2", features = [] }
+tauri = { version = "2.13.1", features = [] }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 
