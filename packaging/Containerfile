@@ -1,0 +1,20 @@
+# Squawk nightly bootc-style OCI image.
+# Build context must contain dist/squawk-desktop (from CI artifact) and
+# optionally dist/squawk-nightly.flatpak (from the nightly pre-release).
+FROM quay.io/centos-bootc/fedora-bootc:42
+
+LABEL containers.bootc=1 \
+      org.opencontainers.image.title="Squawk" \
+      org.opencontainers.image.description="Local-first private voice dictation" \
+      org.opencontainers.image.source="https://github.com/HuntedRaven7/Squawk" \
+      org.opencontainers.image.licenses="Apache-2.0"
+
+RUN dnf -y install flatpak && dnf clean all
+
+COPY dist/squawk-desktop /usr/local/bin/squawk-desktop
+COPY models/catalog.toml models/catalog.toml.sig models/catalog.pub /usr/share/squawk/
+COPY packaging/dev.squawk.Squawk.desktop /usr/share/applications/dev.squawk.Squawk.desktop
+COPY crates/squawk-app/icons/icon.png /usr/share/icons/hicolor/128x128/apps/dev.squawk.Squawk.png
+COPY dist/ /usr/share/squawk/dist/
+
+RUN chmod 0755 /usr/local/bin/squawk-desktop
