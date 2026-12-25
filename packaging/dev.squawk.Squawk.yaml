@@ -33,7 +33,7 @@ modules:
       - ln -sf /app/lib/node_modules/pnpm/bin/pnpm.cjs /app/bin/pnpm
       - pnpm --dir ui install --frozen-lockfile --offline --store-dir /run/build/Squawk/.flatpak-deps/pnpm-store
       - pnpm --dir ui build
-      - CARGO_HOME=/run/build/Squawk/.flatpak-deps/cargo-home cargo build --release -p squawk-app --offline
+      - RUSTC=/run/build/Squawk/.flatpak-deps/rust-toolchain/bin/rustc CARGO=/run/build/Squawk/.flatpak-deps/rust-toolchain/bin/cargo CARGO_HOME=/run/build/Squawk/.flatpak-deps/cargo-home cargo build --release -p squawk-app --offline
       - install -Dm755 target/release/squawk-desktop /app/bin/squawk-desktop
       - install -Dm644 models/catalog.toml /app/share/squawk/catalog.toml
       - install -Dm644 models/catalog.toml.sig /app/share/squawk/catalog.toml.sig

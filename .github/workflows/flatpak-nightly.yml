@@ -34,6 +34,7 @@ jobs:
           npm install -g pnpm@10.30.3 --prefix .flatpak-deps/pnpm-prefix
           pnpm --dir ui install --frozen-lockfile --store-dir "$(pwd)/.flatpak-deps/pnpm-store"
           cargo vendor --locked .flatpak-deps/cargo-vendor
+          cp -a "$(rustc --print sysroot)/." .flatpak-deps/rust-toolchain
           cat > .flatpak-deps/cargo-home/config.toml <<EOF
           [source.crates-io]
           replace-with = "vendored-sources"
