@@ -28,7 +28,7 @@ modules:
     # Offline build: the nightly workflow prepares .flatpak-deps with
     # `cargo vendor` and a local pnpm store before invoking flatpak-builder.
     build-commands:
-      - mkdir -p /app/lib/node_modules
+      - mkdir -p /app/bin /app/lib/node_modules
       - cp -r .flatpak-deps/pnpm-prefix/lib/node_modules/pnpm /app/lib/node_modules/pnpm
       - ln -sf /app/lib/node_modules/pnpm/bin/pnpm.cjs /app/bin/pnpm
       - pnpm --dir ui install --frozen-lockfile --offline --store-dir /run/build/Squawk/.flatpak-deps/pnpm-store
