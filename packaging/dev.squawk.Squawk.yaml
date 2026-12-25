@@ -10,7 +10,6 @@ command: squawk-desktop
 build-options:
   append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node26/bin
   env:
-    CARGO_HOME: /run/build/Squawk/cargo
     CARGO_TARGET_DIR: /run/build/Squawk/target
 
 finish-args:
@@ -26,14 +25,15 @@ finish-args:
 modules:
   - name: Squawk
     buildsystem: simple
-    # Nightly builds fetch pnpm and Cargo crates; release builds should vendor.
-    build-args:
-      - --share=network
+    # Offline build: the nightly workflow prepares .flatpak-deps with
+    # `cargo vendor` and a local pnpm store before invoking flatpak-builder.
     build-commands:
-      - npm install -g pnpm@10.30.3 --prefix /app
-      - pnpm --dir ui install --frozen-lockfile
+      - mkdir -p /app/lib/node_modules
+      - cp -r .flatpak-deps/pnpm-prefix/lib/node_modules/pnpm /app/lib/node_modules/pnpm
+      - ln -sf /app/lib/node_modules/pnpm/bin/pnpm.cjs /app/bin/pnpm
+      - pnpm --dir ui install --frozen-lockfile --offline --store-dir /run/build/Squawk/.flatpak-deps/pnpm-store
       - pnpm --dir ui build
-      - cargo build --release -p squawk-app
+      - CARGO_HOME=/run/build/Squawk/.flatpak-deps/cargo-home cargo build --release -p squawk-app --offline
       - install -Dm755 target/release/squawk-desktop /app/bin/squawk-desktop
       - install -Dm644 models/catalog.toml /app/share/squawk/catalog.toml
       - install -Dm644 models/catalog.toml.sig /app/share/squawk/catalog.toml.sig
@@ -43,3 +43,13 @@ modules:
     sources:
       - type: dir
         path: ..
+        skip:
+          - .flatpak-deps
+          - .git
+          - target
+          - fuzz/target
+          - ui/node_modules
+          - ui/dist
+      - type: dir
+        path: ../.flatpak-deps
+        dest: .flatpak-deps
