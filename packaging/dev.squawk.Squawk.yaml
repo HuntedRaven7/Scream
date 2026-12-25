@@ -12,7 +12,6 @@ build-options:
   env:
     CARGO_HOME: /run/build/Squawk/cargo
     CARGO_TARGET_DIR: /run/build/Squawk/target
-    PNPM_HOME: /run/build/Squawk/pnpm-home
 
 finish-args:
   - --share=ipc
@@ -28,7 +27,8 @@ modules:
   - name: Squawk
     buildsystem: simple
     build-commands:
-      - pnpm --dir ui install --frozen-lockfile --offline || pnpm --dir ui install --frozen-lockfile
+      - npm install -g pnpm@10.30.3 --prefix /app
+      - pnpm --dir ui install --frozen-lockfile
       - pnpm --dir ui build
       - cargo build --release -p squawk-app
       - install -Dm755 target/release/squawk-desktop /app/bin/squawk-desktop
