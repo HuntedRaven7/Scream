@@ -21,7 +21,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use zbus::export::futures_core::Stream;
 use zbus::message::Message;
 use zbus::proxy::SignalStream;
-use zbus::{Connection, OwnedObjectPath, OwnedValue, Proxy, Variant};
+use zbus::{Connection, OwnedObjectPath, Proxy, Variant, zvariant::OwnedValue};
 
 use crate::hotkeys::{HotkeyEvent, HotkeyMode, Hotkeys};
 

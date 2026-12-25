@@ -402,7 +402,7 @@ impl OwnerSecurity {
             {
                 return Err(io::Error::last_os_error());
             }
-            let words = ((needed as usize) + 7) / 8;
+            let words = (needed as usize).div_ceil(8);
             let mut token_info = vec![0u64; words.max(1)];
             if GetTokenInformation(
                 token.0,
@@ -475,7 +475,7 @@ mod tests {
         let path = socket_path().unwrap();
         let text = path.to_string_lossy();
         assert!(text.starts_with(r"\\.\pipe\squawk-"));
-        assert!(to_wide(&path).unwrap().ends_with(&0));
+        assert!(to_wide(&path).unwrap().ends_with(&[0_u16]));
     }
 
     #[test]
