@@ -21,7 +21,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use zbus::export::futures_core::Stream;
 use zbus::message::Message;
 use zbus::proxy::SignalStream;
-use zbus::{Connection, OwnedObjectPath, Proxy, Variant};
+use zbus::{Connection, OwnedObjectPath, OwnedValue, Proxy, Variant};
 
 use crate::hotkeys::{HotkeyEvent, HotkeyMode, Hotkeys};
 
@@ -267,7 +267,7 @@ async fn run_portal_session(
     let (code, results) = parse_response(&msg, "BindShortcuts")?;
     check_response_code(code, "BindShortcuts")?;
     if let Some(bound) = results.get("shortcuts") {
-        let bound = Vec::<(String, HashMap<String, Variant<'_>>)>::try_from(bound.clone())
+        let bound = Vec::<(String, HashMap<String, OwnedValue>)>::try_from(bound.clone())
             .map_err(|e| PortalError::Protocol(format!("invalid bound shortcuts: {e}")))?;
         if !bound.iter().any(|(id, _)| id == SHORTCUT_ID) {
             return Err(PortalError::Unavailable(
@@ -412,10 +412,10 @@ async fn await_response(
     .ok_or_else(|| PortalError::Unavailable(format!("timed out waiting for {method} response")))
 }
 
-fn parse_response<'a>(
-    msg: &'a Message,
+fn parse_response(
+    msg: &Message,
     method: &str,
-) -> Result<(u32, HashMap<String, Variant<'a>>), PortalError> {
+) -> Result<(u32, HashMap<String, OwnedValue>), PortalError> {
     msg.body()
         .deserialize()
         .map_err(|e| PortalError::Protocol(format!("invalid {method} response: {e}")))

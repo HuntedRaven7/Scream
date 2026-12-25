@@ -225,7 +225,6 @@ impl TextInserter for LinuxInserter {
     }
 }
 
-/// macOS text insertion backend (CoreGraphics key events + NSPasteboard).
 #[cfg(target_os = "macos")]
 #[allow(unsafe_code)]
 pub mod macos {
@@ -256,9 +255,6 @@ pub mod macos {
     // are released with CFRelease; Objective-C objects are created with
     // alloc/init and released explicitly, or consumed inside an autorelease pool.
     #[link(name = "ApplicationServices", kind = "framework")]
-    #[link(name = "AppKit", kind = "framework")]
-    #[link(name = "CoreFoundation", kind = "framework")]
-    #[link(name = "objc")]
     unsafe extern "C" {
         fn CGEventCreateKeyboardEvent(
             source: *mut c_void,
@@ -272,7 +268,15 @@ pub mod macos {
         );
         fn CGEventSetFlags(event: *mut c_void, flags: u64);
         fn CGEventPost(tap: u32, event: *mut c_void);
+    }
+
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
         fn CFRelease(cf: *mut c_void);
+    }
+
+    #[link(name = "objc")]
+    unsafe extern "C" {
         fn objc_getClass(name: *const c_char) -> *mut c_void;
         fn sel_registerName(name: *const c_char) -> *mut c_void;
         fn objc_msgSend(receiver: *mut c_void, selector: *mut c_void, ...) -> *mut c_void;
@@ -596,7 +600,6 @@ pub mod macos {
     }
 }
 
-/// Windows text insertion backend (Win32 clipboard + SendInput).
 #[cfg(all(windows, feature = "windows-native"))]
 #[allow(unsafe_code)]
 pub mod windows {

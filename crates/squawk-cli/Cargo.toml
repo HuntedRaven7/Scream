@@ -10,10 +10,6 @@ license.workspace = true
 name = "squawk"
 path = "src/main.rs"
 
-[features]
-default = []
-windows-native = ["dep:windows-sys"]
-
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
@@ -24,7 +20,9 @@ squawk-models.workspace = true
 squawk-platform.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
-windows-sys = { version = "0.101", optional = true, features = ["Win32_System_Pipes", "Win32_Foundation", "Win32_Security"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = ["Win32_System_Pipes", "Win32_Foundation", "Win32_Security"] }
 
 [dev-dependencies]
 criterion.workspace = true

@@ -39,7 +39,7 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           cargo check -p squawk-platform --features windows-native
-          cargo check -p squawk-cli --features windows-native
+          cargo check -p squawk-cli
       - name: Runtime blocked-egress test (no network namespace)
         if: runner.os == 'Linux'
         run: |
