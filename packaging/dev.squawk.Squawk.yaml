@@ -26,6 +26,9 @@ finish-args:
 modules:
   - name: Squawk
     buildsystem: simple
+    # Nightly builds fetch pnpm and Cargo crates; release builds should vendor.
+    build-args:
+      - --share=network
     build-commands:
       - npm install -g pnpm@10.30.3 --prefix /app
       - pnpm --dir ui install --frozen-lockfile
