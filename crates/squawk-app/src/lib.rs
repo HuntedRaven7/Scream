@@ -496,6 +496,36 @@ fn init_diagnostics() {
         .try_init();
 }
 
+/// Ensure WebKitGTK inside a Flatpak uses the Flatpak app ID for its nested
+/// web-process sandbox (`--sandbox-a11y-own-name`). Without a default
+/// `GApplication`, WebKit falls back to `org.webkit.app-<hash>`, which the
+/// Flatpak portal rejects with `org.freedesktop.portal.Error.NotAllowed`.
+#[cfg(target_os = "linux")]
+#[allow(unsafe_code)]
+mod flatpak_app_id {
+    use std::ffi::{CString, c_char, c_void};
+
+    #[link(name = "gio-2.0")]
+    unsafe extern "C" {
+        fn g_application_new(application_id: *const c_char, flags: i32) -> *mut c_void;
+    }
+
+    static APP: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+
+    pub fn ensure(flatpak_id: &str) {
+        let Ok(id) = CString::new(flatpak_id) else { return };
+        // SAFETY: `g_application_new` with flags=0 creates an unregistered
+        // GApplication holding a static C string; the pointer is kept for the
+        // process lifetime in APP so WebKit's WTF::applicationID() sees it.
+        unsafe {
+            let app = g_application_new(id.as_ptr(), 0);
+            if !app.is_null() {
+                let _ = APP.set(app as usize);
+            }
+        }
+    }
+}
+
 /// Work around WebKitGTK 2.54 Wayland explicit-sync protocol error 71
 /// (NVIDIA/egl-wayland `wp_linux_drm_syncobj_surface_v1` missing acquire point).
 /// Users can override this with `__NV_DISABLE_EXPLICIT_SYNC=1` or by setting
@@ -535,6 +565,12 @@ pub fn run() {
     boot("starting");
     #[cfg(target_os = "linux")]
     {
+        if let Ok(flatpak_id) = std::env::var("FLATPAK_ID")
+            && !flatpak_id.is_empty()
+        {
+            flatpak_app_id::ensure(&flatpak_id);
+            boot("Flatpak WebKit application ID configured");
+        }
         check_display();
         configure_webkit_wayland();
     }

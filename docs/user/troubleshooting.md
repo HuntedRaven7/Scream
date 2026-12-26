@@ -20,6 +20,18 @@ flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 \
   --env=__NV_DISABLE_EXPLICIT_SYNC=1 dev.squawk.Squawk
 ```
 
+## Flatpak shows `GDBus.Error:org.freedesktop.portal.Error.NotAllowed`
+
+On Flatpak 1.16+ (portal v7+), WebKitGTK starts nested web-process sandboxes
+using the app's GLib ID. Squawk registers an unregistered `GApplication` with
+`$FLATPAK_ID` at startup so WebKit uses `dev.squawk.Squawk`. If your older
+portal still rejects it, disable WebKit's nested web sandbox (the app remains
+inside the Flatpak sandbox):
+
+```sh
+flatpak override --user --env=WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 dev.squawk.Squawk
+```
+
 ## App appears to hang on launch (no window)
 
 If `squawk-desktop` or `flatpak run dev.squawk.Squawk` stays running with no
