@@ -4,7 +4,14 @@ Squawk is distributed without bundled models; your first run downloads only the 
 
 ## Linux
 - Wayland first (GNOME, KDE, Sway, Hyprland) and X11 supported. See [../PLATFORMS.md](../PLATFORMS.md) for compositor hotkey bindings.
-- **Recommended:** install the self-contained nightly Flatpak (`flatpak install --user ./squawk-nightly.flatpak`, then `flatpak run dev.squawk.Squawk`). It bundles its runtime and works on older distributions.
+- **AppImage (recommended for a portable single file):** download `Squawk-*-x86_64.AppImage` from a GitHub Release or from the `appimage` workflow artifact, verify `SHA256SUMS.txt`, then:
+  ```sh
+  chmod +x Squawk-*-x86_64.AppImage
+  ./Squawk-*-x86_64.AppImage
+  ```
+  Requires FUSE (`libfuse2`) and the WebKitGTK 4.1 runtime libraries; `AppRun` applies the Wayland WebKit workaround automatically.
+- **Flatpak alternative:** `flatpak install --user ./squawk-nightly.flatpak`, then `flatpak run dev.squawk.Squawk`.
+- **Update checker:** Settings → "Check for updates" (stable or nightly) checks GitHub Releases on click only. No background checks; hard offline mode blocks it. Download and checksum verification remain a manual user action.
 - **Alternative:** from the `squawk-desktop-linux` CI artifact, install `squawk_0.1.0_amd64.deb` (`sudo apt install ./squawk_0.1.0_amd64.deb`), which declares WebKitGTK 4.1 / libsoup 3.0 / GTK3 / ALSA as dependencies. The raw `squawk-desktop` binary requires x86-64, GLIBC 2.38+ (Ubuntu 24.04+) and those shared libraries.
 - Source builds: `cargo build -p squawk-app --release` with `libwebkit2gtk-4.1-dev`, `libsoup-3.0-dev`, `libasound2-dev`, `libpulse-dev`, `librsvg2-dev`, `libayatana-appindicator3-dev`.
 

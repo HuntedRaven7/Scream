@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { type Config, DEFAULT_CONFIG, type SquawkApi } from "../api";
+import {
+  type Config,
+  DEFAULT_CONFIG,
+  type ReleaseInfo,
+  type SquawkApi,
+} from "../api";
 import { t } from "../i18n";
 
 interface Props {
@@ -10,10 +15,24 @@ interface Props {
 export function Settings({ api, onConfigChange }: Props) {
   const [config, setConfig] = useState<Config>(DEFAULT_CONFIG);
   const [status, setStatus] = useState<string | null>(null);
+  const [channel, setChannel] = useState<"stable" | "nightly">("stable");
+  const [release, setRelease] = useState<ReleaseInfo | null>(null);
+  const [updateStatus, setUpdateStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    void api.getConfig().then(setConfig);
+    void api.getConfig().then(setConfig).catch(() => {});
   }, [api]);
+
+  async function checkUpdates() {
+    setUpdateStatus("Checking GitHub Releases…");
+    try {
+      const info = await api.checkForUpdates(channel);
+      setRelease(info);
+      setUpdateStatus(info ? `Available: ${info.tag}` : "You are up to date.");
+    } catch (e) {
+      setUpdateStatus(e instanceof Error ? e.message : String(e));
+    }
+  }
 
   function update<K extends keyof Config>(key: K, value: Config[K]) {
     const next = { ...config, [key]: value };
@@ -144,6 +163,31 @@ export function Settings({ api, onConfigChange }: Props) {
         <button type="submit">Save settings</button>
         {status && <output>{status}</output>}
       </form>
+
+      <h3>Updates (manual check only)</h3>
+      <p>No background update checks or telemetry. Checking contacts GitHub Releases only when you click.</p>
+      <label htmlFor="update-channel">Channel</label>
+      <select
+        id="update-channel"
+        value={channel}
+        onChange={(e) => setChannel(e.target.value as "stable" | "nightly")}
+      >
+        <option value="stable">Stable</option>
+        <option value="nightly">Nightly (pre-release)</option>
+      </select>
+      <button type="button" onClick={() => void checkUpdates()}>
+        Check for updates
+      </button>
+      {updateStatus && <output>{updateStatus}</output>}
+      {release && (
+        <ul>
+          {release.assets.map((asset) => (
+            <li key={asset.name}>
+              <a href={asset.url} target="_blank" rel="noreferrer">{asset.name}</a>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

@@ -15,6 +15,7 @@ use squawk_core::history::{
     AppProfile, DictionaryEntry, HistoryStore, Snippet, TranscriptEntry, load_or_create_key,
 };
 use squawk_core::text::{ProcessContext, process};
+use squawk_models::ReleaseInfo;
 use squawk_models::catalog::{Catalog, ModelRole};
 use squawk_models::store::{
     InstalledModel, ModelDefaults, ModelStore, default_models_dir, load_defaults, save_defaults,
@@ -446,6 +447,28 @@ fn stop_capture(state: State<'_, AppState>) {
     state.capture_stop.store(true, Ordering::SeqCst);
 }
 
+/// Opt-in manual check for a newer release on `stable` or `nightly`.
+/// Never runs in the background and is blocked by hard offline mode.
+#[tauri::command]
+fn check_for_updates(
+    channel: String,
+    state: State<'_, AppState>,
+) -> Result<Option<ReleaseInfo>, String> {
+    let parsed = match channel.as_str() {
+        "stable" => squawk_models::UpdateChannel::Stable,
+        "nightly" => squawk_models::UpdateChannel::Nightly,
+        _ => return Err(format!("unknown update channel: {channel}")),
+    };
+    let cfg = state.config.lock().map_err(|e| e.to_string())?;
+    squawk_models::updater::check_latest_release(
+        "HuntedRaven7/Squawk",
+        parsed,
+        env!("CARGO_PKG_VERSION"),
+        cfg.offline_mode,
+    )
+    .map_err(|e| e.to_string())
+}
+
 /// Query the headless daemon over the owner-only local socket.
 #[tauri::command]
 fn daemon_status() -> Result<String, String> {
@@ -513,7 +536,9 @@ mod flatpak_app_id {
     static APP: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
 
     pub fn ensure(flatpak_id: &str) {
-        let Ok(id) = CString::new(flatpak_id) else { return };
+        let Ok(id) = CString::new(flatpak_id) else {
+            return;
+        };
         // SAFETY: `g_application_new` with flags=0 creates an unregistered
         // GApplication holding a static C string; the pointer is kept for the
         // process lifetime in APP so WebKit's WTF::applicationID() sees it.
@@ -607,6 +632,7 @@ pub fn run() {
             profile_get,
             profile_set,
             recover_session,
+            check_for_updates,
             emit_partial,
             emit_final,
             start_capture,

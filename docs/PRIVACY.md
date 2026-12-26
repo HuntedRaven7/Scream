@@ -8,7 +8,7 @@
 |---|---|---|
 | Speech recognition | No | All ASR runs locally (whisper.cpp / ONNX / external local binary) |
 | Telemetry / crash reports | No | Not implemented, and banned in CI |
-| Auto-update checks | Off by default | Opt-in manual check only; no background pings |
+| Auto-update checks | Off by default | Opt-in manual "Check for updates" button only; contacts `api.github.com` on click for `stable` or `nightly`; no background pings, no telemetry, blocked by hard offline mode |
 | Model downloads | Only on explicit user action | HTTPS to allowlisted Hugging Face hosts, exact revision + SHA-256 |
 | Remote fonts / CDNs | No | Assets bundled locally; strict CSP |
 

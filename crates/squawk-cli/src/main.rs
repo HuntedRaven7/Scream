@@ -138,6 +138,12 @@ enum Commands {
         #[arg(long)]
         out_dir: Option<PathBuf>,
     },
+    /// Opt-in manual update check against GitHub Releases.
+    UpdateCheck {
+        /// Release channel (`stable` or `nightly`).
+        #[arg(long, default_value = "stable")]
+        channel: String,
+    },
     /// Print the deterministic text pipeline output for a string.
     Process {
         /// Text to process.
@@ -221,6 +227,23 @@ fn main() -> Result<()> {
             accel,
             out_dir,
         }) => run_soak(seconds, accel, out_dir),
+        Some(Commands::UpdateCheck { channel }) => {
+            let cfg =
+                squawk_core::config::Config::load(squawk_core::config::default_config_path()?)?.0;
+            let parsed = match channel.as_str() {
+                "stable" => squawk_models::UpdateChannel::Stable,
+                "nightly" => squawk_models::UpdateChannel::Nightly,
+                _ => anyhow::bail!("unknown update channel: {channel}"),
+            };
+            let result = squawk_models::updater::check_latest_release(
+                "HuntedRaven7/Squawk",
+                parsed,
+                env!("CARGO_PKG_VERSION"),
+                cfg.offline_mode,
+            )?;
+            println!("{}", serde_json::to_string_pretty(&result)?);
+            Ok(())
+        }
         Some(Commands::Process {
             text,
             code_mode,

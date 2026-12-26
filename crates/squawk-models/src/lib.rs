@@ -9,10 +9,12 @@
 pub mod catalog;
 pub mod download;
 pub mod store;
+pub mod updater;
 
 pub use catalog::{Catalog, ModelEntry, ModelFile, ModelRole};
 pub use download::{DownloadProgress, Downloader};
 pub use store::{InstalledModel, ModelDefaults, ModelStore};
+pub use updater::{ReleaseInfo, UpdateChannel};
 
 /// Convenience result alias.
 pub type Result<T, E = crate::Error> = std::result::Result<T, E>;

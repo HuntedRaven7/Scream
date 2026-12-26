@@ -80,6 +80,21 @@ export interface Snippet {
   expansion: string;
 }
 
+export interface ReleaseAsset {
+  name: string;
+  url: string;
+  size: number;
+}
+
+export interface ReleaseInfo {
+  tag: string;
+  name: string;
+  url: string;
+  prerelease: boolean;
+  published_at: string | null;
+  assets: ReleaseAsset[];
+}
+
 export interface RecoveredSession {
   text: string;
   uncommitted: Array<[number, string]>;
@@ -123,6 +138,7 @@ export interface SquawkApi {
   snippetsSet(trigger: string, expansion: string): Promise<void>;
   snippetsDelete(trigger: string): Promise<void>;
   recoverSession(): Promise<RecoveredSession>;
+  checkForUpdates(channel: "stable" | "nightly"): Promise<ReleaseInfo | null>;
   daemonStatus(): Promise<string>;
 }
 
@@ -209,6 +225,8 @@ export function createApi(invoke: Invoke = defaultInvoke): SquawkApi {
       invoke("snippets_delete", { trigger }) as Promise<void>,
     recoverSession: () =>
       invoke("recover_session") as Promise<RecoveredSession>,
+    checkForUpdates: (channel) =>
+      invoke("check_for_updates", { channel }) as Promise<ReleaseInfo | null>,
     daemonStatus: () => invoke("daemon_status") as Promise<string>,
   };
 }
@@ -363,6 +381,14 @@ export function createMockApi(): SquawkApi {
       text: "",
       uncommitted: [],
       clean_end: true,
+    }),
+    checkForUpdates: async (channel) => ({
+      tag: channel === "nightly" ? "nightly" : "v0.2.0",
+      name: "Squawk update",
+      url: "https://github.com/HuntedRaven7/Squawk/releases",
+      prerelease: channel === "nightly",
+      published_at: null,
+      assets: [{ name: "Squawk-x86_64.AppImage", url: "https://github.com/HuntedRaven7/Squawk/releases", size: 0 }],
     }),
     daemonStatus: async () => "state=Idle recording=false",
   };
