@@ -34,7 +34,7 @@
     "fast-check": "4.5.3",
     "jsdom": "31.3.0",
     "typescript": "5.9.3",
-    "vite": "7.3.1",
+    "vite": "8.4.5",
     "vitest": "4.1.2"
   }
 }
