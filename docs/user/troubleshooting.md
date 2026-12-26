@@ -6,6 +6,20 @@
 - **History key lost:** encrypted transcripts cannot be decrypted; delete `history.db` and `history.key` to start fresh.
 - **Slow transcription / "catching up":** choose a smaller/faster model or enable eco mode (fewer threads).
 
+## App closes immediately on Wayland with `Error 71 (Protocol error)`
+
+WebKitGTK 2.54 (GNOME 49–51 Flatpak runtimes) can hit a Wayland explicit-sync
+bug on NVIDIA/egl-wayland: `Gdk-Message: Error 71 (Protocol error) dispatching
+to Wayland display`. Squawk sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` by default
+(both in the Flatpak and on Wayland startup) to avoid it.
+
+If you want to keep hardware-accelerated DMABUF rendering on NVIDIA, override it:
+
+```sh
+flatpak override --user --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 \
+  --env=__NV_DISABLE_EXPLICIT_SYNC=1 dev.squawk.Squawk
+```
+
 ## App appears to hang on launch (no window)
 
 If `squawk-desktop` or `flatpak run dev.squawk.Squawk` stays running with no

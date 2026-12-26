@@ -18,6 +18,10 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --socket=pulseaudio
+  # WebKitGTK 2.54 + Wayland explicit-sync (NVIDIA/egl-wayland) triggers
+  # "Gdk-Message: Error 71 (Protocol error) dispatching to Wayland display".
+  # Disabling the DMABUF renderer avoids the protocol violation on Wayland.
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
   - --device=all
   - --talk-name=org.freedesktop.portal.Desktop
   - --filesystem=xdg-config/Squawk:create

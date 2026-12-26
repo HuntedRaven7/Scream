@@ -496,6 +496,26 @@ fn init_diagnostics() {
         .try_init();
 }
 
+/// Work around WebKitGTK 2.54 Wayland explicit-sync protocol error 71
+/// (NVIDIA/egl-wayland `wp_linux_drm_syncobj_surface_v1` missing acquire point).
+/// Users can override this with `__NV_DISABLE_EXPLICIT_SYNC=1` or by setting
+/// `WEBKIT_DISABLE_DMABUF_RENDERER=0` explicitly.
+#[cfg(target_os = "linux")]
+fn configure_webkit_wayland() {
+    if std::env::var_os("WAYLAND_DISPLAY").is_some()
+        && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none()
+        && std::env::var_os("__NV_DISABLE_EXPLICIT_SYNC").is_none()
+    {
+        // SAFETY: called once on the main thread at startup before GTK,
+        // WebKitGTK or any worker thread is spawned, so no concurrent readers.
+        #[allow(unsafe_code)]
+        unsafe {
+            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        }
+        boot("Wayland WebKitGTK DMABUF workaround enabled");
+    }
+}
+
 /// Fail fast with a clear message instead of blocking in GTK/X11 init.
 #[cfg(target_os = "linux")]
 fn check_display() {
@@ -514,7 +534,10 @@ pub fn run() {
     init_diagnostics();
     boot("starting");
     #[cfg(target_os = "linux")]
-    check_display();
+    {
+        check_display();
+        configure_webkit_wayland();
+    }
     let state = match AppState::new() {
         Ok(state) => state,
         Err(e) => {
