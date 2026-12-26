@@ -12,12 +12,12 @@ jobs:
   five-hour-soak:
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install 1.100.1 --profile minimal
       - uses: Swatinem/rust-cache@f13886b937689c021905a6b90929199931d60db1 # v2.8.1
       - name: 5-hour synthetic soak (accelerated 10x)
         run: cargo run --release -p squawk-cli -- soak --seconds 18000 --accel 10 --out-dir /tmp/opencode/soak
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: five-hour-soak
           path: /tmp/opencode/soak
