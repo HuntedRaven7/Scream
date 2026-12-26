@@ -14,7 +14,7 @@ windows-native = ["dep:windows-sys"]
 
 [dependencies]
 serde.workspace = true
-unicode-segmentation = "1.12"
+unicode-segmentation = "1.14.0"
 zbus = { version = "6.8", optional = true }
 windows-sys = { version = "0.101", optional = true, features = [
     "Win32_Foundation",
