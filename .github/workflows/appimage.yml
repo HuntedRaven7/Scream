@@ -48,6 +48,7 @@ jobs:
           mkdir -p Squawk.AppDir/usr/share/squawk
           cp models/catalog.toml models/catalog.toml.sig models/catalog.pub Squawk.AppDir/usr/share/squawk/
           cp packaging/dev.squawk.Squawk.desktop Squawk.AppDir/usr/share/applications/dev.squawk.Squawk.desktop
+          cp packaging/dev.squawk.Squawk.desktop Squawk.AppDir/Squawk.desktop
           cp crates/squawk-app/icons/icon.png Squawk.AppDir/usr/share/icons/hicolor/128x128/apps/dev.squawk.Squawk.png
           cp crates/squawk-app/icons/icon.png Squawk.AppDir/.DirIcon
           cat > Squawk.AppDir/AppRun <<'EOF'
