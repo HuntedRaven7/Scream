@@ -105,10 +105,33 @@ jobs:
       - run: pnpm --dir ui install --frozen-lockfile
       - run: pnpm --dir ui build
       - run: cargo build -p squawk-app --release
+      - name: Package Debian .deb with runtime dependencies
+        run: |
+          set -euo pipefail
+          ROOT=dist/deb
+          mkdir -p "$ROOT/DEBIAN" "$ROOT/usr/bin" "$ROOT/usr/share/applications" \
+            "$ROOT/usr/share/icons/hicolor/128x128/apps" "$ROOT/usr/share/squawk"
+          cp target/release/squawk-desktop "$ROOT/usr/bin/squawk-desktop"
+          cp models/catalog.toml models/catalog.toml.sig models/catalog.pub "$ROOT/usr/share/squawk/"
+          cp packaging/dev.squawk.Squawk.desktop "$ROOT/usr/share/applications/dev.squawk.Squawk.desktop"
+          cp crates/squawk-app/icons/icon.png "$ROOT/usr/share/icons/hicolor/128x128/apps/dev.squawk.Squawk.png"
+          cat > "$ROOT/DEBIAN/control" <<EOF
+          Package: squawk
+          Version: 0.1.0
+          Section: utils
+          Priority: optional
+          Architecture: amd64
+          Depends: libwebkit2gtk-4.1-0, libjavascriptcoregtk-4.1-0, libsoup-3.0-0, libgtk-3-0, libasound2
+          Maintainer: HuntedRaven7
+          Description: Local-first private voice dictation
+          EOF
+          dpkg-deb --build "$ROOT" dist/squawk_0.1.0_amd64.deb
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: squawk-desktop-linux
-          path: target/release/squawk-desktop
+          path: |
+            target/release/squawk-desktop
+            dist/squawk_0.1.0_amd64.deb
 
   ci-ok:
     name: ci-ok

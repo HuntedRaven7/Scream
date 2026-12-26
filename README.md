@@ -33,7 +33,12 @@ just e2e           # Playwright E2E (Chromium)
 just check         # see just --list for soak, bench, fuzz
 ```
 
-Prefer **download the `squawk-desktop-linux` artifact from the latest passing CI run** instead of building locally. If you do build on Linux, install `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libasound2-dev`, `libpulse-dev` and `libsoup-3.0-dev`.
+**Running on Linux:** prefer the self-contained nightly Flatpak:
+```sh
+flatpak install --user ./squawk-nightly.flatpak
+flatpak run dev.squawk.Squawk
+```
+or download `squawk-desktop-linux` from the latest passing CI run and install `squawk_0.1.0_amd64.deb` with `sudo apt install ./squawk_0.1.0_amd64.deb` (it declares `libwebkit2gtk-4.1-0`, `libsoup-3.0-0`, etc. as dependencies). The raw `squawk-desktop` binary requires x86-64, **GLIBC 2.38+** (Ubuntu 24.04+/26.04) and those shared libraries at runtime. If you do build from source, install `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libasound2-dev`, `libpulse-dev` and `libsoup-3.0-dev`.
 
 ## License
 
