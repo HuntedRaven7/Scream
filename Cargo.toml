@@ -34,7 +34,7 @@ thiserror = "2.0"
 toml = "1.2.3"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-ureq = { version = "3.1", default-features = false, features = ["rustls"] }
+ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
 zeroize = "1.8"
 
 squawk-core = { path = "crates/squawk-core" }
