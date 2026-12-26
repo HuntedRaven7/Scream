@@ -1,14 +1,14 @@
 id: dev.squawk.Squawk
 runtime: org.gnome.Platform
-runtime-version: "48"
+runtime-version: "51"
 sdk: org.gnome.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
-  - org.freedesktop.Sdk.Extension.node22
+  - org.freedesktop.Sdk.Extension.node26
 command: squawk-desktop
 
 build-options:
-  append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node22/bin
+  append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node26/bin
   env:
     CARGO_TARGET_DIR: /run/build/Squawk/target
 
