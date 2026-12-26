@@ -31,7 +31,7 @@ jobs:
       - name: Prepare offline pnpm store and Cargo vendor tree
         run: |
           mkdir -p .flatpak-deps/pnpm-store .flatpak-deps/pnpm-prefix .flatpak-deps/cargo-home
-          npm install -g pnpm@10.30.3 --prefix .flatpak-deps/pnpm-prefix
+          npm install -g pnpm@12.30.1 --prefix .flatpak-deps/pnpm-prefix
           pnpm --dir ui install --frozen-lockfile --store-dir "$(pwd)/.flatpak-deps/pnpm-store"
           cargo vendor --locked .flatpak-deps/cargo-vendor
           cp -a "$(rustc --print sysroot)/." .flatpak-deps/rust-toolchain
