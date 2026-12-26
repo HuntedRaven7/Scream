@@ -20,7 +20,10 @@ export function Settings({ api, onConfigChange }: Props) {
   const [updateStatus, setUpdateStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    void api.getConfig().then(setConfig).catch(() => {});
+    void api
+      .getConfig()
+      .then(setConfig)
+      .catch(() => {});
   }, [api]);
 
   async function checkUpdates() {
@@ -165,7 +168,10 @@ export function Settings({ api, onConfigChange }: Props) {
       </form>
 
       <h3>Updates (manual check only)</h3>
-      <p>No background update checks or telemetry. Checking contacts GitHub Releases only when you click.</p>
+      <p>
+        No background update checks or telemetry. Checking contacts GitHub
+        Releases only when you click.
+      </p>
       <label htmlFor="update-channel">Channel</label>
       <select
         id="update-channel"
@@ -183,7 +189,9 @@ export function Settings({ api, onConfigChange }: Props) {
         <ul>
           {release.assets.map((asset) => (
             <li key={asset.name}>
-              <a href={asset.url} target="_blank" rel="noreferrer">{asset.name}</a>
+              <a href={asset.url} target="_blank" rel="noreferrer">
+                {asset.name}
+              </a>
             </li>
           ))}
         </ul>

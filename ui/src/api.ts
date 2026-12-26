@@ -388,7 +388,13 @@ export function createMockApi(): SquawkApi {
       url: "https://github.com/HuntedRaven7/Squawk/releases",
       prerelease: channel === "nightly",
       published_at: null,
-      assets: [{ name: "Squawk-x86_64.AppImage", url: "https://github.com/HuntedRaven7/Squawk/releases", size: 0 }],
+      assets: [
+        {
+          name: "Squawk-x86_64.AppImage",
+          url: "https://github.com/HuntedRaven7/Squawk/releases",
+          size: 0,
+        },
+      ],
     }),
     daemonStatus: async () => "state=Idle recording=false",
   };
