@@ -35,7 +35,13 @@ export function App({ api = defaultApi }: Props) {
   const [finalText, setFinalText] = useState("");
 
   useEffect(() => {
-    void api.getConfig().then(setConfig);
+    // Render immediately with defaults; never block initial paint on IPC.
+    void api
+      .getConfig()
+      .then(setConfig)
+      .catch(() => {
+        // Keep defaults if the backend is not ready yet.
+      });
   }, [api]);
 
   useEffect(() => {

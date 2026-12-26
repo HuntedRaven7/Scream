@@ -19,7 +19,7 @@ use squawk_models::catalog::{Catalog, ModelRole};
 use squawk_models::store::{
     InstalledModel, ModelDefaults, ModelStore, default_models_dir, load_defaults, save_defaults,
 };
-use tauri::{Emitter, State};
+use tauri::{Emitter, Manager, State};
 
 /// The bundled, hash-pinned model catalog and its detached Ed25519 signature.
 const BUNDLED_CATALOG: &str = include_str!("../../../models/catalog.toml");
@@ -452,11 +452,19 @@ fn daemon_status() -> Result<String, String> {
     #[cfg(unix)]
     {
         use std::io::{BufRead, BufReader, Write};
+        use std::time::Duration;
         let dir = std::env::var("XDG_RUNTIME_DIR")
             .unwrap_or_else(|_| std::env::temp_dir().to_string_lossy().into_owned());
         let path = std::path::Path::new(&dir).join("squawk.sock");
         let mut stream = std::os::unix::net::UnixStream::connect(path)
             .map_err(|e| format!("daemon not running: {e}"))?;
+        // A stalled daemon must never wedge the UI's startup IPC call.
+        stream
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .map_err(|e| e.to_string())?;
+        stream
+            .set_write_timeout(Some(Duration::from_secs(2)))
+            .map_err(|e| e.to_string())?;
         stream
             .write_all(b"{\"command\":\"status\"}\n")
             .map_err(|e| e.to_string())?;
@@ -472,11 +480,50 @@ fn daemon_status() -> Result<String, String> {
     }
 }
 
+/// Print a fixed, non-sensitive startup milestone to stderr.
+fn boot(message: &str) {
+    eprintln!("squawk: {message}");
+}
+
+/// Install a stderr tracing subscriber so `RUST_LOG=debug` works on Linux.
+fn init_diagnostics() {
+    use tracing_subscriber::EnvFilter;
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("warn")),
+        )
+        .with_writer(std::io::stderr)
+        .try_init();
+}
+
+/// Fail fast with a clear message instead of blocking in GTK/X11 init.
+#[cfg(target_os = "linux")]
+fn check_display() {
+    let wayland = std::env::var_os("WAYLAND_DISPLAY").is_some();
+    let x11 = std::env::var_os("DISPLAY").is_some();
+    boot(&format!("display environment: wayland={wayland} x11={x11}"));
+    if !wayland && !x11 {
+        eprintln!("squawk: no Wayland or X11 display (set WAYLAND_DISPLAY or DISPLAY)");
+        std::process::exit(1);
+    }
+}
+
 /// Build and run the Tauri application.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let state = AppState::new().expect("initialize Squawk application state");
-    tauri::Builder::default()
+    init_diagnostics();
+    boot("starting");
+    #[cfg(target_os = "linux")]
+    check_display();
+    let state = match AppState::new() {
+        Ok(state) => state,
+        Err(e) => {
+            eprintln!("squawk: failed to initialize state ({e})");
+            std::process::exit(1);
+        }
+    };
+    boot("state initialized");
+    let app = tauri::Builder::default()
         .manage(state)
         .invoke_handler(tauri::generate_handler![
             get_catalog,
@@ -507,8 +554,40 @@ pub fn run() {
             stop_capture,
             daemon_status,
         ])
-        .run(tauri::generate_context!())
-        .expect("run Squawk application");
+        .setup(|app| {
+            if let Some(main) = app.get_webview_window("main") {
+                main.show()?;
+            }
+            boot("window created");
+            Ok(())
+        })
+        .on_page_load(|webview, payload| {
+            if webview.label() == "main"
+                && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
+            {
+                boot("webview ready");
+            }
+        })
+        .build(tauri::generate_context!())
+        .unwrap_or_else(|e| {
+            eprintln!("squawk: failed to build application ({e})");
+            std::process::exit(1);
+        });
+    boot("event loop started");
+    app.run(|app_handle, event| match event {
+        tauri::RunEvent::WindowEvent {
+            label,
+            event: tauri::WindowEvent::Destroyed,
+            ..
+        } => {
+            boot("window closed");
+            if label == "main" {
+                app_handle.exit(0);
+            }
+        }
+        tauri::RunEvent::Exit => boot("exiting"),
+        _ => {}
+    });
 }
 
 #[cfg(test)]

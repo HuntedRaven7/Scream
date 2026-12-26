@@ -19,7 +19,7 @@
         "height": 720,
         "minWidth": 640,
         "minHeight": 480,
-        "visible": false
+        "visible": true
       },
       {
         "label": "overlay",
@@ -32,7 +32,8 @@
         "skipTaskbar": true,
         "resizable": false,
         "focusable": false,
-        "visible": false
+        "visible": false,
+        "create": false
       }
     ],
     "security": {

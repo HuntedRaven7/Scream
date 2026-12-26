@@ -5,3 +5,68 @@
 - **No model downloads:** hard offline mode or host allowlist; use local model import for air-gapped machines.
 - **History key lost:** encrypted transcripts cannot be decrypted; delete `history.db` and `history.key` to start fresh.
 - **Slow transcription / "catching up":** choose a smaller/faster model or enable eco mode (fewer threads).
+
+## App appears to hang on launch (no window)
+
+If `squawk-desktop` or `flatpak run dev.squawk.Squawk` stays running with no
+visible window, first check your graphical session and then read the startup
+milestones printed to stderr. These messages are fixed strings and never contain
+audio or transcripts.
+
+1. Check that a display server is available:
+
+   ```sh
+   printf 'WAYLAND_DISPLAY=%s DISPLAY=%s XDG_SESSION_TYPE=%s\n' \
+     "$WAYLAND_DISPLAY" "$DISPLAY" "$XDG_SESSION_TYPE"
+   ```
+
+   On Wayland, `WAYLAND_DISPLAY` should be set (e.g. `wayland-0`); on X11,
+   `DISPLAY` should be set (e.g. `:0`). If both are empty, launch Squawk from a
+   graphical desktop session — not a plain SSH/TTY shell or CI runner without
+   an X/Wayland server.
+
+2. Run with debug logging and capture stderr:
+
+   ```sh
+   RUST_LOG=debug ./squawk-desktop
+   # or, for the nightly Flatpak:
+   RUST_LOG=debug flatpak run dev.squawk.Squawk
+   ```
+
+   For GTK/WebKitGTK/portal diagnostics, add `G_MESSAGES_DEBUG=all`:
+
+   ```sh
+   G_MESSAGES_DEBUG=all flatpak run dev.squawk.Squawk
+   ```
+
+3. Expected startup markers (in order):
+
+   ```
+   squawk: starting
+   squawk: display environment: wayland=true x11=false
+   squawk: state initialized
+   squawk: event loop started
+   squawk: window created
+   squawk: webview ready
+   ```
+
+   Where it stops localizes the problem:
+
+   - `no Wayland or X11 display`: no display server was visible to the app.
+   - Stops before `state initialized`: config/data directory initialization
+     failed; the preceding `squawk:` line reports the error category.
+   - Stops after `window created` but before `webview ready`: WebKitGTK or the
+     bundled frontend failed to load; `G_MESSAGES_DEBUG=all` shows portal/GTK
+     errors.
+   - Reaches `webview ready` with no window: verify the compositor has not
+     hidden/minimized the Squawk window and that `flatpak info --show-permissions
+     dev.squawk.Squawk` lists `wayland`, `fallback-x11`, `ipc`, and `session-bus`.
+
+4. To confirm a background instance is running:
+
+   ```sh
+   pgrep -a -f squawk-desktop
+   ```
+
+   Closing the main Squawk window should terminate the process; if it remains,
+   send `SIGTERM` and report the last `squawk:` marker.
